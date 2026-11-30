@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /puzzles/{puzzleId} {
+      // 誰でも閲覧できる
+      allow read: if true;
+
+      // 新規作成：形式が正しく、カウンターが0のものだけ許可
+      allow create: if isValidNewPuzzle(puzzleId);
+
+      // 更新：playCount / clearCount / reportCount を +1 するだけ許可
+      allow update: if isSingleCounterIncrement();
+
+      // 削除は許可しない（管理者はコンソールから削除）
+      allow delete: if false;
+    }
+
+    function isValidNewPuzzle(puzzleId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+               'id', 'type', 'title', 'author', 'playCount', 'clearCount',
+               'reportCount', 'searchKeywords', 'createdAt', 'boardData'
+             ])
+          && d.id == puzzleId
+          && d.type in ['sudoku', 'crossword']
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+          && d.author is string && d.author.size() > 0 && d.author.size() <= 50
+          && d.playCount == 0
+          && d.clearCount == 0
+          && d.reportCount == 0
+          && d.searchKeywords is list && d.searchKeywords.size() <= 500
+          && d.createdAt is string
+          && d.boardData is string && d.boardData.size() <= 200000;
+    }
+
+    function isSingleCounterIncrement() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.size() == 1
+          && (
+               (changed.hasOnly(['playCount'])
+                 && request.resource.data.playCount == resource.data.playCount + 1)
+            || (changed.hasOnly(['clearCount'])
+                 && request.resource.data.clearCount == resource.data.clearCount + 1)
+            || (changed.hasOnly(['reportCount'])
+                 && request.resource.data.reportCount == resource.data.reportCount + 1)
+          );
+    }
+  }
+}

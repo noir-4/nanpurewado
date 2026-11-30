@@ -1,0 +1,20 @@
+# Firebase App Hosting 設定
+# https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  minInstances: 0   # アクセスがないときは0台にしてコストを抑える
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # 本番では Firestore を使う
+  - variable: NEXT_PUBLIC_STORAGE_MODE
+    value: firebase
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Firebase の接続設定は App Hosting がビルド時に自動で注入する
+  # （FIREBASE_WEBAPP_CONFIG）ので、ここに書く必要はない。
