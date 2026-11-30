@@ -30,15 +30,26 @@ export default function HomePage() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [puzzles, setPuzzles] = useState<BasePuzzle[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       setIsLoading(true);
+      setLoadError(null);
       try {
         const data = await puzzleRepository.getPuzzles();
         if (mounted) {
           setPuzzles(data);
+        }
+      } catch (err) {
+        console.error('Failed to load puzzles:', err);
+        if (mounted) {
+          setLoadError(
+            err instanceof Error && err.message.includes('Firebase')
+              ? err.message
+              : 'パズル一覧の読み込みに失敗しました。時間をおいて再度お試しください。'
+          );
         }
       } finally {
         if (mounted) {
@@ -248,6 +259,10 @@ export default function HomePage() {
               className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
             />
           ))}
+        </div>
+      ) : loadError ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center shadow-xs">
+          <p className="text-sm font-bold text-rose-800">{loadError}</p>
         </div>
       ) : filteredAndSortedPuzzles.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">

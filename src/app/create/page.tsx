@@ -428,8 +428,13 @@ export default function CreatePuzzlePage() {
           boardData,
         });
         router.push(`/play/${created.id}`);
-      } catch {
-        setSubmitError('パズルの保存中にエラーが発生しました。');
+      } catch (err) {
+        console.error('Failed to publish sudoku puzzle:', err);
+        setSubmitError(
+          err instanceof Error && err.message.includes('Firebase')
+            ? err.message
+            : 'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
+        );
         setIsSubmitting(false);
       }
       return;
@@ -474,8 +479,13 @@ export default function CreatePuzzlePage() {
         boardData: cwBoardData,
       });
       router.push(`/play/${created.id}`);
-    } catch {
-      setSubmitError('パズルの保存中にエラーが発生しました。');
+    } catch (err) {
+      console.error('Failed to publish crossword puzzle:', err);
+      setSubmitError(
+        err instanceof Error && err.message.includes('Firebase')
+          ? err.message
+          : 'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
+      );
       setIsSubmitting(false);
     }
   }

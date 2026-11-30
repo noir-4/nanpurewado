@@ -61,6 +61,7 @@ export default function PlayPuzzlePage() {
 
   const [puzzle, setPuzzle] = useState<BasePuzzle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isCleared, setIsCleared] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
   const [hasReported, setHasReported] = useState(false);
@@ -94,7 +95,23 @@ export default function PlayPuzzlePage() {
 
     async function init() {
       setIsLoading(true);
-      const data = await puzzleRepository.getPuzzleById(puzzleId);
+      setLoadError(null);
+      let data: BasePuzzle | null = null;
+      try {
+        data = await puzzleRepository.getPuzzleById(puzzleId);
+      } catch (err) {
+        console.error('Failed to load puzzle:', err);
+        if (mounted) {
+          setLoadError(
+            err instanceof Error && err.message.includes('Firebase')
+              ? err.message
+              : 'パズルの読み込みに失敗しました。時間をおいて再度お試しください。'
+          );
+          setPuzzle(null);
+          setIsLoading(false);
+        }
+        return;
+      }
       if (!mounted) return;
 
       if (!data) {
@@ -111,8 +128,13 @@ export default function PlayPuzzlePage() {
         !window.sessionStorage.getItem(playedKey)
       ) {
         window.sessionStorage.setItem(playedKey, 'true');
-        await puzzleRepository.incrementPlayCount(puzzleId);
-        updatedPlayCount += 1;
+        try {
+          await puzzleRepository.incrementPlayCount(puzzleId);
+          updatedPlayCount += 1;
+        } catch (err) {
+          console.error('Failed to increment play count:', err);
+          window.sessionStorage.removeItem(playedKey);
+        }
       }
 
       const reportedKey = `nanpurewado_reported_${puzzleId}`;
@@ -274,10 +296,15 @@ export default function PlayPuzzlePage() {
       !window.sessionStorage.getItem(clearedKey)
     ) {
       window.sessionStorage.setItem(clearedKey, 'true');
-      await puzzleRepository.incrementClearCount(puzzle.id);
-      setPuzzle((prev) =>
-        prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
-      );
+      try {
+        await puzzleRepository.incrementClearCount(puzzle.id);
+        setPuzzle((prev) =>
+          prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
+        );
+      } catch (err) {
+        console.error('Failed to increment clear count:', err);
+        window.sessionStorage.removeItem(clearedKey);
+      }
     }
   }, [isCleared, puzzle]);
 
@@ -559,24 +586,31 @@ export default function PlayPuzzlePage() {
     );
     if (!confirmed) return;
 
-    const newReportCount = await puzzleRepository.incrementReportCount(
-      puzzle.id
-    );
-    const reportedKey = `nanpurewado_reported_${puzzle.id}`;
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(reportedKey, 'true');
-    }
-    setHasReported(true);
-
-    if (newReportCount >= REPORT_HIDE_THRESHOLD) {
-      setReportMessage(
-        'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは一覧から非表示となりました。'
+    try {
+      const newReportCount = await puzzleRepository.incrementReportCount(
+        puzzle.id
       );
-      setTimeout(() => {
-        router.push('/');
-      }, 2000);
-    } else {
-      setReportMessage('問題を報告しました。ご協力ありがとうございます。');
+      const reportedKey = `nanpurewado_reported_${puzzle.id}`;
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(reportedKey, 'true');
+      }
+      setHasReported(true);
+
+      if (newReportCount >= REPORT_HIDE_THRESHOLD) {
+        setReportMessage(
+          'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは一覧から非表示となりました。'
+        );
+        setTimeout(() => {
+          router.push('/');
+        }, 2000);
+      } else {
+        setReportMessage('問題を報告しました。ご協力ありがとうございます。');
+      }
+    } catch (err) {
+      console.error('Failed to report puzzle:', err);
+      setReportMessage(
+        '問題の報告に失敗しました。時間をおいて再度お試しください。'
+      );
     }
   }
 
@@ -635,6 +669,24 @@ export default function PlayPuzzlePage() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
         <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center shadow-xs">
+        <h1 className="text-lg font-bold text-rose-900">
+          パズルを読み込めませんでした
+        </h1>
+        <p className="mt-2 text-xs text-rose-700">{loadError}</p>
+        <Link
+          href="/"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>トップページへ戻る</span>
+        </Link>
       </div>
     );
   }
