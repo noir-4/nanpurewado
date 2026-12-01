@@ -16,11 +16,14 @@ import {
   increment,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
 
 export const REPORT_HIDE_THRESHOLD = 3;
+
+export const REPORTED_PUZZLES_COLLECTION = 'reported_puzzles';
 
 export const PUZZLE_COLLECTIONS: Record<PuzzleType, string> = {
   sudoku: 'sudoku_puzzles',
@@ -224,16 +227,39 @@ export const puzzleRepository = {
   },
 
   /**
-   * 通報回数を +1 加算する（3回以上に達したパズルは一覧取得から除外される）
+   * 通報回数を +1 加算する（3回以上に達したパズルは reported_puzzles コレクションへ移動する）
    */
   async incrementReportCount(id: string, type: PuzzleType): Promise<number> {
     const db = getFirestoreDb();
-    const docRef = doc(db, getCollectionName(type), id);
-    await updateDoc(docRef, {
-      reportCount: increment(1),
+    const sourceRef = doc(db, getCollectionName(type), id);
+    const reportedRef = doc(db, REPORTED_PUZZLES_COLLECTION, id);
+
+    return runTransaction(db, async (tx) => {
+      const snap = await tx.get(sourceRef);
+      if (!snap.exists()) {
+        // すでに他の通報により reported_puzzles へ移動済み
+        return REPORT_HIDE_THRESHOLD;
+      }
+
+      const data = snap.data() as SerializedPuzzle;
+      const nextReportCount = Number(data.reportCount ?? 0) + 1;
+
+      if (nextReportCount >= REPORT_HIDE_THRESHOLD) {
+        tx.set(reportedRef, {
+          ...data,
+          id,
+          type,
+          reportCount: nextReportCount,
+          reportedAt: new Date().toISOString(),
+        });
+        tx.delete(sourceRef);
+      } else {
+        tx.update(sourceRef, {
+          reportCount: nextReportCount,
+        });
+      }
+
+      return nextReportCount;
     });
-    const snap = await getDoc(docRef);
-    const data = snap.data() as SerializedPuzzle | undefined;
-    return Number(data?.reportCount ?? 1);
   },
 };

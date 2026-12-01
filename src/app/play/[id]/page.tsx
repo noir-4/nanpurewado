@@ -569,7 +569,7 @@ export default function PlayPuzzlePage() {
           e.preventDefault();
           handleCrosswordClearCell();
         } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          cwHiddenInputRef.current?.focus();
+          cwHiddenInputRef.current?.focus({ preventScroll: true });
         }
       }
     }
@@ -599,7 +599,7 @@ export default function PlayPuzzlePage() {
 
       if (newReportCount >= REPORT_HIDE_THRESHOLD) {
         setReportMessage(
-          'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは一覧から非表示となりました。'
+          'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは非公開となり確認用リストへ移動されました。'
         );
         setTimeout(() => {
           router.push('/');

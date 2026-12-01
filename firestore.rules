@@ -10,11 +10,11 @@ service cloud.firestore {
       // 新規作成：ナンプレ形式で、カウンターが0のものだけ許可
       allow create: if isValidNewPuzzle(puzzleId, 'sudoku');
 
-      // 更新：playCount / clearCount / reportCount を +1 するだけ許可
+      // 更新：playCount / clearCount の +1、または reportCount が 2未満のときの +1 のみ許可
       allow update: if isSingleCounterIncrement();
 
-      // 削除は許可しない（管理者はコンソールから削除）
-      allow delete: if false;
+      // 削除：3回目の通報で reported_puzzles へ移動するトランザクション時のみ許可
+      allow delete: if canMoveToReported(puzzleId);
     }
 
     match /crossword_puzzles/{puzzleId} {
@@ -24,11 +24,19 @@ service cloud.firestore {
       // 新規作成：クロスワード形式で、カウンターが0のものだけ許可
       allow create: if isValidNewPuzzle(puzzleId, 'crossword');
 
-      // 更新：playCount / clearCount / reportCount を +1 するだけ許可
+      // 更新：playCount / clearCount の +1、または reportCount が 2未満のときの +1 のみ許可
       allow update: if isSingleCounterIncrement();
 
-      // 削除は許可しない（管理者はコンソールから削除）
-      allow delete: if false;
+      // 削除：3回目の通報で reported_puzzles へ移動するトランザクション時のみ許可
+      allow delete: if canMoveToReported(puzzleId);
+    }
+
+    match /reported_puzzles/{puzzleId} {
+      // 管理者のみ Firebase コンソールから閲覧・復元・削除する
+      allow read, update, delete: if false;
+
+      // 作成：元のパズルコレクションから3回目の通報で移動するときのみ許可
+      allow create: if isValidMoveToReported(puzzleId);
     }
 
     function isValidNewPuzzle(puzzleId, expectedType) {
@@ -58,8 +66,56 @@ service cloud.firestore {
             || (changed.hasOnly(['clearCount'])
                  && request.resource.data.clearCount == resource.data.clearCount + 1)
             || (changed.hasOnly(['reportCount'])
+                 && resource.data.reportCount < 2
                  && request.resource.data.reportCount == resource.data.reportCount + 1)
           );
+    }
+
+    function canMoveToReported(puzzleId) {
+      return resource.data.reportCount >= 2
+          && !exists(/databases/$(database)/documents/reported_puzzles/$(puzzleId))
+          && existsAfter(/databases/$(database)/documents/reported_puzzles/$(puzzleId));
+    }
+
+    function isValidMoveToReported(puzzleId) {
+      return (request.resource.data.type == 'sudoku'
+              && exists(/databases/$(database)/documents/sudoku_puzzles/$(puzzleId))
+              && !existsAfter(/databases/$(database)/documents/sudoku_puzzles/$(puzzleId))
+              && isValidMovedData(
+                   get(/databases/$(database)/documents/sudoku_puzzles/$(puzzleId)).data,
+                   request.resource.data,
+                   puzzleId,
+                   'sudoku'
+                 ))
+          || (request.resource.data.type == 'crossword'
+              && exists(/databases/$(database)/documents/crossword_puzzles/$(puzzleId))
+              && !existsAfter(/databases/$(database)/documents/crossword_puzzles/$(puzzleId))
+              && isValidMovedData(
+                   get(/databases/$(database)/documents/crossword_puzzles/$(puzzleId)).data,
+                   request.resource.data,
+                   puzzleId,
+                   'crossword'
+                 ));
+    }
+
+    function isValidMovedData(src, d, puzzleId, expectedType) {
+      return src.reportCount >= 2
+          && d.keys().hasOnly([
+               'id', 'type', 'title', 'author', 'playCount', 'clearCount',
+               'reportCount', 'searchKeywords', 'createdAt', 'boardData',
+               'reportedAt'
+             ])
+          && d.id == puzzleId
+          && d.type == expectedType
+          && d.title == src.title
+          && d.author == src.author
+          && d.playCount == src.playCount
+          && d.clearCount == src.clearCount
+          && d.reportCount == src.reportCount + 1
+          && d.searchKeywords == src.searchKeywords
+          && d.createdAt == src.createdAt
+          && d.boardData == src.boardData
+          && d.reportedAt is string;
     }
   }
 }

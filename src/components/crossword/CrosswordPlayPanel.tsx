@@ -150,7 +150,7 @@ export function CrosswordPlayPanel({
                     } else {
                       onSelectCell(r, c);
                     }
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`relative flex aspect-square items-center justify-center border border-slate-300 transition ${bgClass}`}
                 >
@@ -201,7 +201,7 @@ export function CrosswordPlayPanel({
                       if (wordInfo) {
                         onSelectCell(wordInfo.startRow, wordInfo.startCol);
                         onSelectDirection('across');
-                        inputRef.current?.focus();
+                        inputRef.current?.focus({ preventScroll: true });
                       }
                     }}
                     className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${
@@ -246,7 +246,7 @@ export function CrosswordPlayPanel({
                       if (wordInfo) {
                         onSelectCell(wordInfo.startRow, wordInfo.startCol);
                         onSelectDirection('down');
-                        inputRef.current?.focus();
+                        inputRef.current?.focus({ preventScroll: true });
                       }
                     }}
                     className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${

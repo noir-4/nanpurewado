@@ -247,7 +247,7 @@ export function CrosswordCreator({
                         onSelectCell(r, c);
                       }
                       onDraftTextChange('');
-                      inputRef.current?.focus();
+                      inputRef.current?.focus({ preventScroll: true });
                     }}
                     onDoubleClick={() => {
                       if (toolMode !== 'black') {
