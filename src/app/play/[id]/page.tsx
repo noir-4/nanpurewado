@@ -129,7 +129,7 @@ export default function PlayPuzzlePage() {
       ) {
         window.sessionStorage.setItem(playedKey, 'true');
         try {
-          await puzzleRepository.incrementPlayCount(puzzleId);
+          await puzzleRepository.incrementPlayCount(puzzleId, data.type);
           updatedPlayCount += 1;
         } catch (err) {
           console.error('Failed to increment play count:', err);
@@ -297,7 +297,7 @@ export default function PlayPuzzlePage() {
     ) {
       window.sessionStorage.setItem(clearedKey, 'true');
       try {
-        await puzzleRepository.incrementClearCount(puzzle.id);
+        await puzzleRepository.incrementClearCount(puzzle.id, puzzle.type);
         setPuzzle((prev) =>
           prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
         );
@@ -588,7 +588,8 @@ export default function PlayPuzzlePage() {
 
     try {
       const newReportCount = await puzzleRepository.incrementReportCount(
-        puzzle.id
+        puzzle.id,
+        puzzle.type
       );
       const reportedKey = `nanpurewado_reported_${puzzle.id}`;
       if (typeof window !== 'undefined') {

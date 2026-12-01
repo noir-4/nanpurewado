@@ -18,10 +18,18 @@ import {
   query,
   setDoc,
   updateDoc,
-  where,
 } from 'firebase/firestore';
 
 export const REPORT_HIDE_THRESHOLD = 3;
+
+export const PUZZLE_COLLECTIONS: Record<PuzzleType, string> = {
+  sudoku: 'sudoku_puzzles',
+  crossword: 'crossword_puzzles',
+};
+
+function getCollectionName(type: PuzzleType): string {
+  return PUZZLE_COLLECTIONS[type];
+}
 
 function getFirestoreDb() {
   if (getApps().length > 0) return getFirestore(getApps()[0]);
@@ -87,45 +95,82 @@ export interface CreatePuzzleInput {
   boardData: SudokuBoardData | CrosswordBoardData;
 }
 
+async function fetchPuzzlesByType(type: PuzzleType): Promise<BasePuzzle[]> {
+  const db = getFirestoreDb();
+  const colRef = collection(db, getCollectionName(type));
+  const q = query(colRef, orderBy('createdAt', 'desc'));
+  const snap = await getDocs(q);
+  const list: BasePuzzle[] = [];
+  snap.forEach((docSnap) => {
+    const data = docSnap.data() as SerializedPuzzle;
+    const puzzle = deserializePuzzle({ ...data, id: docSnap.id, type });
+    if (puzzle.reportCount < REPORT_HIDE_THRESHOLD) {
+      list.push(puzzle);
+    }
+  });
+  return list;
+}
+
 /**
  * パズルデータアクセス層（Cloud Firestore 本番専用）
+ * ナンプレは sudoku_puzzles、クロスワードは crossword_puzzles に保存する
  */
 export const puzzleRepository = {
   /**
    * 公開パズル一覧を取得する（通報数が閾値以上のものは除外）
    */
   async getPuzzles(type?: PuzzleType): Promise<BasePuzzle[]> {
-    const db = getFirestoreDb();
-    const colRef = collection(db, 'puzzles');
-    const q = type
-      ? query(colRef, where('type', '==', type), orderBy('createdAt', 'desc'))
-      : query(colRef, orderBy('createdAt', 'desc'));
-    const snap = await getDocs(q);
-    const list: BasePuzzle[] = [];
-    snap.forEach((docSnap) => {
-      const data = docSnap.data() as SerializedPuzzle;
-      const puzzle = deserializePuzzle({ ...data, id: docSnap.id });
-      if (puzzle.reportCount < REPORT_HIDE_THRESHOLD) {
-        list.push(puzzle);
-      }
-    });
-    return list;
+    if (type) {
+      return fetchPuzzlesByType(type);
+    }
+    const [sudokus, crosswords] = await Promise.all([
+      fetchPuzzlesByType('sudoku'),
+      fetchPuzzlesByType('crossword'),
+    ]);
+    return [...sudokus, ...crosswords].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
   },
 
   /**
-   * ID指定で単一パズルを取得する
+   * ID指定で単一パズルを取得する（type 未指定時は両コレクションを検索）
    */
-  async getPuzzleById(id: string): Promise<BasePuzzle | null> {
+  async getPuzzleById(
+    id: string,
+    type?: PuzzleType
+  ): Promise<BasePuzzle | null> {
     const db = getFirestoreDb();
-    const docRef = doc(db, 'puzzles', id);
-    const snap = await getDoc(docRef);
-    if (!snap.exists()) return null;
-    const data = snap.data() as SerializedPuzzle;
-    return deserializePuzzle({ ...data, id: snap.id });
+
+    if (type) {
+      const snap = await getDoc(doc(db, getCollectionName(type), id));
+      if (!snap.exists()) return null;
+      const data = snap.data() as SerializedPuzzle;
+      return deserializePuzzle({ ...data, id: snap.id, type });
+    }
+
+    const [sudokuSnap, crosswordSnap] = await Promise.all([
+      getDoc(doc(db, PUZZLE_COLLECTIONS.sudoku, id)),
+      getDoc(doc(db, PUZZLE_COLLECTIONS.crossword, id)),
+    ]);
+
+    if (sudokuSnap.exists()) {
+      const data = sudokuSnap.data() as SerializedPuzzle;
+      return deserializePuzzle({ ...data, id: sudokuSnap.id, type: 'sudoku' });
+    }
+    if (crosswordSnap.exists()) {
+      const data = crosswordSnap.data() as SerializedPuzzle;
+      return deserializePuzzle({
+        ...data,
+        id: crosswordSnap.id,
+        type: 'crossword',
+      });
+    }
+    return null;
   },
 
   /**
-   * 新規パズルを Firestore に保存する（searchKeywords自動生成・boardDataのJSON文字列化を内部で実行）
+   * 新規パズルを種別ごとのコレクションに保存する（searchKeywords自動生成・boardDataのJSON文字列化を内部で実行）
    */
   async createPuzzle(input: CreatePuzzleInput): Promise<BasePuzzle> {
     const cleanTitle = input.title.trim().slice(0, 100);
@@ -151,16 +196,19 @@ export const puzzleRepository = {
 
     const db = getFirestoreDb();
     const serialized = serializePuzzle(newPuzzle);
-    await setDoc(doc(db, 'puzzles', newPuzzle.id), serialized);
+    await setDoc(
+      doc(db, getCollectionName(input.type), newPuzzle.id),
+      serialized
+    );
     return newPuzzle;
   },
 
   /**
    * プレイ回数を +1 加算する
    */
-  async incrementPlayCount(id: string): Promise<void> {
+  async incrementPlayCount(id: string, type: PuzzleType): Promise<void> {
     const db = getFirestoreDb();
-    await updateDoc(doc(db, 'puzzles', id), {
+    await updateDoc(doc(db, getCollectionName(type), id), {
       playCount: increment(1),
     });
   },
@@ -168,9 +216,9 @@ export const puzzleRepository = {
   /**
    * クリア回数を +1 加算する
    */
-  async incrementClearCount(id: string): Promise<void> {
+  async incrementClearCount(id: string, type: PuzzleType): Promise<void> {
     const db = getFirestoreDb();
-    await updateDoc(doc(db, 'puzzles', id), {
+    await updateDoc(doc(db, getCollectionName(type), id), {
       clearCount: increment(1),
     });
   },
@@ -178,9 +226,9 @@ export const puzzleRepository = {
   /**
    * 通報回数を +1 加算する（3回以上に達したパズルは一覧取得から除外される）
    */
-  async incrementReportCount(id: string): Promise<number> {
+  async incrementReportCount(id: string, type: PuzzleType): Promise<number> {
     const db = getFirestoreDb();
-    const docRef = doc(db, 'puzzles', id);
+    const docRef = doc(db, getCollectionName(type), id);
     await updateDoc(docRef, {
       reportCount: increment(1),
     });
