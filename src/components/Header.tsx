@@ -23,7 +23,7 @@ export function Header() {
               ナンプレ＆クロスワード広場
             </span>
             <span className="block text-[11px] text-slate-500">
-              作って遊べるパズル共有サイト
+              みんなで作って遊べるパズル共有サイト
             </span>
           </div>
         </Link>

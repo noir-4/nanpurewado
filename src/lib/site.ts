@@ -1,19 +1,23 @@
 export const SITE_NAME = 'ナンプレ＆クロスワード広場';
 export const SITE_SHORT_NAME = 'ナンプレ広場';
-export const SITE_TAGLINE = '作って遊べるパズル共有サイト';
+export const SITE_TAGLINE = 'みんなで作って遊べるパズル共有サイト';
 export const SITE_DEFAULT_TITLE = `${SITE_NAME} | ${SITE_TAGLINE}`;
 export const SITE_DESCRIPTION =
-  '「ナンプレ（数独）」と「クロスワード」を無料・登録不要でブラウザ上から作成・公開・プレイできるWebパズル共有サイト。唯一解ソルバー・自動採番・途中セーブ機能搭載。';
+  '「ナンプレ（数独）」と「クロスワード」を無料・登録不要で作成・公開し、友達や家族、全国のユーザーと皆で遊べるWebパズル共有サイト。URLシェアで出題し合えるほか、唯一解ソルバー・自動採番・途中セーブ機能も搭載。';
 
 export const SITE_KEYWORDS = [
   'ナンプレ',
   '数独',
   'クロスワード',
+  'みんなで遊べる',
+  '皆で遊べる',
+  '友達と遊べる',
   '無料パズル',
   'ブラウザゲーム',
   '脳トレ',
   'ナンプレ 作成',
   'クロスワード 作成',
+  'パズル 出題',
   '唯一解',
   'パズル共有',
 ];

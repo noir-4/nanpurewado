@@ -62,7 +62,7 @@ export function getPuzzleSummaryStats(puzzle: BasePuzzle): {
     return {
       typeLabel: 'ナンプレ（数独）',
       shortSpec,
-      description: `${puzzle.author}さん作の唯一解ナンプレ（数独）「${puzzle.title}」（${shortSpec}・プレイ人数${puzzle.playCount}人）を無料・登録不要で今すぐプレイ！候補メモ・タイム計測・自動セーブ対応。`,
+      description: `${puzzle.author}さん作の唯一解ナンプレ（数独）「${puzzle.title}」（${shortSpec}・プレイ人数${puzzle.playCount}人）を無料・登録不要で今すぐプレイ！URLシェアで友達や皆と一緒にタイムを競えます。`,
     };
   }
 
@@ -73,7 +73,7 @@ export function getPuzzleSummaryStats(puzzle: BasePuzzle): {
   return {
     typeLabel: 'クロスワード',
     shortSpec,
-    description: `${puzzle.author}さん作のクロスワードパズル「${puzzle.title}」（${shortSpec}・プレイ人数${puzzle.playCount}人）を無料・登録不要で今すぐプレイ！タイム計測・途中セーブ対応。`,
+    description: `${puzzle.author}さん作のクロスワードパズル「${puzzle.title}」（${shortSpec}・プレイ人数${puzzle.playCount}人）を無料・登録不要で今すぐプレイ！URLシェアで友達や皆と一緒に楽しめます。`,
   };
 }
 

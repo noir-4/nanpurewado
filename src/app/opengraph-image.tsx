@@ -10,10 +10,10 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function OpenGraphImage() {
-  const badgeText = '無料・登録不要のWebパズル';
+  const badgeText = '無料・登録不要｜作って皆で遊べるWebパズル';
   const titleText = SITE_NAME;
-  const subText = '唯一解ナンプレ（数独）＆ 本格クロスワードを作って遊ぼう';
-  const features = ['唯一解ソルバー搭載', 'クロスワード自動採番', '途中セーブ対応'];
+  const subText = '唯一解ナンプレ（数独）＆ 本格クロスワードをみんなで楽しもう';
+  const features = ['唯一解ソルバー搭載', 'クロスワード自動採番', 'URLシェアで皆で遊べる'];
 
   const allText = `${badgeText}${titleText}${subText}${features.join('')}`;
   const fontData = await loadJapaneseOgFont(allText, 700);

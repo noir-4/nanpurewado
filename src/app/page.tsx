@@ -32,6 +32,11 @@ const HOME_FAQS = [
       'はい。投稿時に内蔵の唯一解ソルバーで自動検証を行っているため、答えが複数存在したり解けなかったりする問題は公開されない仕組みになっています。',
   },
   {
+    question: '友達や家族とみんなで同じパズルで遊べますか？',
+    answer:
+      'はい。すべてのパズルに専用URLが発行されるため、URLをコピーしてLINEやX（旧Twitter）などで共有するだけで、友達や家族と皆で同じ問題に挑戦したりクリアタイムを競い合ったりできます。',
+  },
+  {
     question: 'プレイ途中でページを閉じても大丈夫ですか？',
     answer:
       '入力内容やメモ、経過タイムはブラウザの自動セーブ機能（localStorage）に保存されるため、あとから同じURLを開けば続きから再開できます。',
@@ -99,10 +104,10 @@ export default async function HomePage() {
           id="about-site-heading"
           className="text-lg font-bold text-slate-900 sm:text-xl"
         >
-          ナンプレ＆クロスワード広場の特徴
+          ナンプレ＆クロスワード広場の特徴 — 作って皆で遊べる無料パズルサイト
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-          「ナンプレ＆クロスワード広場」は、パソコン・スマートフォンどちらのブラウザからでも、アプリ不要・登録不要で楽しめる無料のパズル共有サイトです。毎日の脳トレやスキマ時間の気分転換に、全国のパズルファンが作ったオリジナル問題へ挑戦してみましょう。
+          「ナンプレ＆クロスワード広場」は、パソコン・スマートフォンどちらのブラウザからでも、アプリ不要・登録不要で楽しめる無料のパズル共有サイトです。毎日の脳トレやスキマ時間の気分転換はもちろん、オリジナル問題を作って友達や家族、SNSの仲間と皆で遊べるコミュニティとしてご活用いただけます。
         </p>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -143,10 +148,10 @@ export default async function HomePage() {
           <div className="rounded-xl bg-slate-50 p-4">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <ArrowRight className="h-4 w-4 text-emerald-600" />
-              <h3>作ってURLですぐシェア</h3>
+              <h3>URLシェアで皆で遊べる</h3>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              作成したオリジナル問題は専用URLですぐに公開され、X（旧Twitter）や友達への共有もワンクリック。プレイ人数やクリア率も集計されます。
+              作成したオリジナル問題は専用URLですぐに公開され、X（旧Twitter）や友達・家族への共有もワンクリック。皆で同じ問題に挑戦でき、プレイ人数やクリア率も集計されます。
             </p>
             <Link
               href="/create"

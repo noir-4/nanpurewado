@@ -130,10 +130,10 @@ export function HomeClient({
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-xl space-y-2">
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              みんなのナンプレ＆クロスワード
+              みんなで作って遊べるナンプレ＆クロスワード
             </h1>
             <p className="text-xs leading-relaxed text-sky-100 sm:text-sm">
-              全国のパズルファンが投稿した「唯一解保証つきナンプレ（数独）」と「本格クロスワード」を無料・登録不要でブラウザからすぐに遊べます。あなたのオリジナル問題も簡単に作成・公開できます。
+              全国のパズルファンが投稿した「唯一解保証つきナンプレ（数独）」と「本格クロスワード」を無料・登録不要ですぐに遊べます。オリジナル問題を作ってURLをシェアすれば、友達や家族、SNSの仲間と皆で一緒に楽しめます。
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
