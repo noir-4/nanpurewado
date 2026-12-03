@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { AdBanner } from '@/components/AdBanner';
 import { Check, Copy, Share2, Sparkles, Trophy } from 'lucide-react';
@@ -26,11 +26,22 @@ export function ClearModal({
   onShareOnX,
   onClose,
 }: ClearModalProps) {
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="clear-modal-title"
     >
       <div className="w-full max-w-md space-y-5 rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-8">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
@@ -42,7 +53,10 @@ export function ClearModal({
             <Sparkles className="h-3.5 w-3.5" />
             <span>CONGRATULATIONS!</span>
           </div>
-          <h2 className="mt-2 text-2xl font-extrabold text-slate-900">
+          <h2
+            id="clear-modal-title"
+            className="mt-2 text-2xl font-extrabold text-slate-900"
+          >
             パズルクリア！！
           </h2>
           <p className="mt-1.5 text-xs text-slate-600">
@@ -58,15 +72,15 @@ export function ClearModal({
             </div>
           </div>
           <div className="border-x border-slate-200/80">
-            <div className="text-slate-500">累計プレイ</div>
+            <div className="text-slate-500">プレイ人数</div>
             <div className="mt-0.5 text-base font-bold text-slate-900">
-              {playCount}回
+              {playCount}人
             </div>
           </div>
           <div>
-            <div className="text-slate-500">累計クリア</div>
+            <div className="text-slate-500">クリア人数</div>
             <div className="mt-0.5 text-base font-bold text-emerald-600">
-              {clearCount}回
+              {clearCount}人
             </div>
           </div>
         </div>

@@ -1,11 +1,118 @@
 import React from 'react';
 import Link from 'next/link';
-import { Sparkles, CheckCircle2, HelpCircle, ArrowRight, Layers } from 'lucide-react';
+import type { Metadata } from 'next';
+import {
+  Sparkles,
+  CheckCircle2,
+  HelpCircle,
+  ArrowRight,
+  Layers,
+} from 'lucide-react';
+import { Breadcrumb } from '@/components/Breadcrumb';
+import { JsonLd } from '@/components/JsonLd';
+import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
+import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+
+export const metadata: Metadata = {
+  title: 'クロスワードの作り方ガイド・良問を作るコツ',
+  description:
+    'ブラウザでオリジナルクロスワードを作成する手順と良問を作る3つのコツを解説。カギ番号の自動採番ルール、小文字（っ・ゃ・ゅ・ょ）の扱い方、黒マス配置のポイントまで網羅。',
+  keywords: [
+    'クロスワード 作り方',
+    'クロスワード 作成 コツ',
+    'クロスワード ルール 小文字',
+    'クロスワード 自動採番',
+    'クロスワード 問題 作成',
+  ],
+  alternates: {
+    canonical: '/guide/crossword',
+  },
+  openGraph: {
+    type: 'article',
+    url: '/guide/crossword',
+    title: `クロスワードの作り方ガイド・良問を作るコツ | ${SITE_NAME}`,
+    description:
+      '3×3〜15×15サイズのクロスワード作成手順と、カギ番号自動採番・小文字ルール・良問を作るコツを解説。',
+  },
+};
+
+const CROSSWORD_FAQS = [
+  {
+    question: 'クロスワードで「っ・ゃ・ゅ・ょ」などの小文字はどう扱われますか？',
+    answer:
+      '一般的なクロスワードのルールに従い、小文字（っ・ゃ・ゅ・ょ・ぁ・ぃ・ぅ・ぇ・ぉ・ゎ）は自動で通常文字（つ・や・ゆ・よ等）として正規化されます。濁音・半濁音（が・ぱ等）は別の文字として区別されます。',
+  },
+  {
+    question: '何マス×何マスまでクロスワードを作成できますか？',
+    answer:
+      '最小3×3のミニサイズから最大15×15の本格サイズまで、タテ・ヨコそれぞれ自由に盤面サイズを設定できます。',
+  },
+  {
+    question: 'カギ番号は自分で付ける必要がありますか？',
+    answer:
+      'いいえ。白マスと黒マスを配置するだけで、2文字以上続くタテ・ヨコの言葉の先頭マスに左上から自動でカギ番号が割り振られます。',
+  },
+];
 
 export default function CrosswordGuidePage() {
+  const breadcrumbs = [
+    { name: 'ホーム', href: '/' },
+    { name: 'クロスワードの作り方ガイド', href: '/guide/crossword' },
+  ];
+
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'クロスワードの作り方ガイド・良問を作るコツ',
+    description:
+      'クロスワードの自動採番ルール、小文字の扱い方、そして解きやすくて楽しいクロスワードを作る3つのステップを紹介。',
+    inLanguage: 'ja',
+    mainEntityOfPage: getAbsoluteUrl('/guide/crossword'),
+    author: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+    },
+  };
+
+  const howToJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: '楽しいクロスワードパズルの作り方',
+    description:
+      '初心者でも解きやすく面白いオリジナルクロスワードを作るための3ステップ。',
+    step: [
+      {
+        '@type': 'HowToStep',
+        name: 'まずは4×4〜6×6の小さいサイズから始める',
+        text: 'メインにしたい4〜5文字のテーマ語を1〜2個配置し、そこから縦横に交差する短い言葉を当てはめます。',
+      },
+      {
+        '@type': 'HowToStep',
+        name: '「ん」で終わる言葉や黒マスの配置を活用する',
+        text: '「ん」が入るマスがタテやヨコの先頭にならないように黒マスを配置して区切ります。',
+      },
+      {
+        '@type': 'HowToStep',
+        name: '答えが1つに決まるヒント文（カギ）を書く',
+        text: '複数の候補が出ないよう特徴を具体的に書き、解く人が気持ちよく閃くカギ文を作成します。',
+      },
+    ],
+  };
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd data={articleJsonLd} />
+      <JsonLd data={howToJsonLd} />
+      <JsonLd data={buildFaqJsonLd(CROSSWORD_FAQS)} />
+
+      <Breadcrumb items={breadcrumbs} />
+
+      <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
           <Sparkles className="h-3.5 w-3.5" />
           <span>クリエイター向けガイド</span>
@@ -80,6 +187,25 @@ export default function CrosswordGuidePage() {
           </div>
         </section>
 
+        <section className="mt-8 space-y-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <HelpCircle className="h-5 w-5 text-indigo-600" />
+            <span>クロスワード作成に関するよくある質問</span>
+          </h2>
+          <dl className="space-y-3">
+            {CROSSWORD_FAQS.map((faq) => (
+              <div key={faq.question} className="rounded-xl bg-slate-50 p-4">
+                <dt className="text-xs font-bold text-slate-900 sm:text-sm">
+                  Q. {faq.question}
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {faq.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <section className="mt-8 rounded-xl bg-indigo-50 p-5">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -91,16 +217,24 @@ export default function CrosswordGuidePage() {
                 作成画面から「クロスワード作成」を選んで、今すぐパズルを公開できます。
               </p>
             </div>
-            <Link
-              href="/create"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
-            >
-              <span>パズル作成画面へ</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/create"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                <span>パズル作成画面へ</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/guide/sudoku"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              >
+                <span>ナンプレガイドへ</span>
+              </Link>
+            </div>
           </div>
         </section>
-      </div>
+      </article>
     </div>
   );
 }

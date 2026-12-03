@@ -28,7 +28,7 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-2 sm:gap-3">
+        <nav aria-label="メインナビゲーション" className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/"
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition sm:text-sm ${

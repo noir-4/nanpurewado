@@ -1,0 +1,506 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import {
+  BasePuzzle,
+  isCrosswordPuzzle,
+  isSudokuPuzzle,
+} from '@/types/puzzle';
+import {
+  puzzleRepository,
+  REPORT_HIDE_THRESHOLD,
+} from '@/repositories/puzzleRepository';
+import {
+  formatElapsedTime,
+  formatJapaneseDate,
+  getFirebaseFriendlyError,
+} from '@/lib/formatters';
+import {
+  clearPlayProgress,
+  loadPlayProgress,
+  playTrackingFlags,
+  savePlayProgress,
+} from '@/lib/playStorage';
+import { useSudokuPlay } from '@/hooks/useSudokuPlay';
+import { useCrosswordPlay } from '@/hooks/useCrosswordPlay';
+import { AdBanner } from '@/components/AdBanner';
+import { SudokuPlayPanel } from '@/components/sudoku/SudokuPlayPanel';
+import { CrosswordPlayPanel } from '@/components/crossword/CrosswordPlayPanel';
+import { ClearModal } from '@/components/play/ClearModal';
+import {
+  ArrowLeft,
+  Flag,
+  RotateCcw,
+  User,
+  Calendar,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  Copy,
+  Check,
+} from 'lucide-react';
+
+interface PlayPuzzleClientProps {
+  puzzleId: string;
+  initialPuzzle: BasePuzzle | null;
+  initialLoaded: boolean;
+}
+
+export function PlayPuzzleClient({
+  puzzleId,
+  initialPuzzle,
+  initialLoaded,
+}: PlayPuzzleClientProps) {
+  const router = useRouter();
+
+  const [puzzle, setPuzzle] = useState<BasePuzzle | null>(initialPuzzle);
+  const [isLoading, setIsLoading] = useState(!initialLoaded);
+  const [hasRestoredProgress, setHasRestoredProgress] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isCleared, setIsCleared] = useState(false);
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [hasReported, setHasReported] = useState(false);
+  const [reportMessage, setReportMessage] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const triggerClear = useCallback(async () => {
+    if (isCleared || !puzzle) return;
+    setIsCleared(true);
+    setShowClearModal(true);
+
+    if (!playTrackingFlags.hasCleared(puzzle.id)) {
+      playTrackingFlags.markCleared(puzzle.id);
+      try {
+        await puzzleRepository.incrementClearCount(puzzle.id, puzzle.type);
+        setPuzzle((prev) =>
+          prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
+        );
+      } catch (err) {
+        console.error('Failed to increment clear count:', err);
+        playTrackingFlags.unmarkCleared(puzzle.id);
+      }
+    }
+  }, [isCleared, puzzle]);
+
+  const sudokuPuzzle = puzzle && isSudokuPuzzle(puzzle) ? puzzle : null;
+  const crosswordPuzzle = puzzle && isCrosswordPuzzle(puzzle) ? puzzle : null;
+
+  const sudoku = useSudokuPlay({
+    puzzle: sudokuPuzzle,
+    onClear: triggerClear,
+  });
+
+  const crossword = useCrosswordPlay({
+    puzzle: crosswordPuzzle,
+    onClear: triggerClear,
+  });
+
+  const { restore: restoreSudoku, reset: resetSudoku } = sudoku;
+  const { restore: restoreCrossword, reset: resetCrossword } = crossword;
+
+  // 初期ロード・プレイ人数加算・途中セーブデータの復元
+  useEffect(() => {
+    if (!puzzleId) return;
+    let mounted = true;
+    setHasRestoredProgress(false);
+
+    async function init() {
+      let data: BasePuzzle | null = initialPuzzle;
+
+      if (!initialLoaded) {
+        setIsLoading(true);
+        setLoadError(null);
+        try {
+          data = await puzzleRepository.getPuzzleById(puzzleId);
+        } catch (err) {
+          console.error('Failed to load puzzle:', err);
+          if (mounted) {
+            setLoadError(
+              getFirebaseFriendlyError(
+                err,
+                'パズルの読み込みに失敗しました。時間をおいて再度お試しください。'
+              )
+            );
+            setPuzzle(null);
+            setIsLoading(false);
+          }
+          return;
+        }
+      }
+
+      if (!mounted) return;
+
+      if (!data) {
+        setPuzzle(null);
+        setIsLoading(false);
+        return;
+      }
+
+      let updatedPlayCount = data.playCount;
+      if (!playTrackingFlags.hasPlayed(puzzleId)) {
+        playTrackingFlags.markPlayed(puzzleId);
+        try {
+          await puzzleRepository.incrementPlayCount(puzzleId, data.type);
+          updatedPlayCount += 1;
+        } catch (err) {
+          console.error('Failed to increment play count:', err);
+          playTrackingFlags.unmarkPlayed(puzzleId);
+        }
+      }
+
+      if (!mounted) return;
+
+      if (playTrackingFlags.hasReported(puzzleId)) {
+        setHasReported(true);
+      }
+
+      const currentPuzzle: BasePuzzle = {
+        ...data,
+        playCount: updatedPlayCount,
+      };
+      setPuzzle(currentPuzzle);
+
+      const savedProgress = loadPlayProgress(puzzleId);
+      const restoredMeta = isSudokuPuzzle(currentPuzzle)
+        ? restoreSudoku(currentPuzzle.boardData, savedProgress)
+        : restoreCrossword(currentPuzzle.boardData, savedProgress);
+
+      setElapsedSeconds(restoredMeta.elapsedSeconds);
+      setIsCleared(restoredMeta.isCleared);
+      setHasRestoredProgress(true);
+      setIsLoading(false);
+    }
+
+    init();
+    return () => {
+      mounted = false;
+    };
+  }, [puzzleId, initialPuzzle, initialLoaded, restoreSudoku, restoreCrossword]);
+
+  // プレイタイム計測タイマー（進捗復元後〜クリア前まで1秒ごと）
+  useEffect(() => {
+    if (isLoading || !hasRestoredProgress || !puzzle || isCleared) return;
+    const timer = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isLoading, hasRestoredProgress, puzzle, isCleared]);
+
+  // プレイ状態の自動セーブ（復元完了後のみ発火し、SSR初期値による上書きを防止）
+  useEffect(() => {
+    if (isLoading || !hasRestoredProgress || !puzzle || !puzzleId) return;
+    savePlayProgress(puzzleId, {
+      type: puzzle.type,
+      sudokuBoard: isSudokuPuzzle(puzzle) ? sudoku.board : undefined,
+      sudokuNotes: isSudokuPuzzle(puzzle) ? sudoku.notes : undefined,
+      cwInputs: isCrosswordPuzzle(puzzle) ? crossword.inputs : undefined,
+      elapsedSeconds,
+      isCleared,
+    });
+  }, [
+    isLoading,
+    hasRestoredProgress,
+    puzzle,
+    puzzleId,
+    sudoku.board,
+    sudoku.notes,
+    crossword.inputs,
+    elapsedSeconds,
+    isCleared,
+  ]);
+
+  async function handleReportPuzzle() {
+    if (!puzzle || hasReported) return;
+    const confirmed = window.confirm(
+      'このパズルに不適切な表現やルール違反が含まれていますか？運営へ問題を報告します。'
+    );
+    if (!confirmed) return;
+
+    try {
+      const newReportCount = await puzzleRepository.incrementReportCount(
+        puzzle.id,
+        puzzle.type
+      );
+      playTrackingFlags.markReported(puzzle.id);
+      setHasReported(true);
+
+      if (newReportCount >= REPORT_HIDE_THRESHOLD) {
+        setReportMessage(
+          'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは非公開となり確認用リストへ移動されました。'
+        );
+        setTimeout(() => {
+          router.push('/');
+        }, 2000);
+      } else {
+        setReportMessage('問題を報告しました。ご協力ありがとうございます。');
+      }
+    } catch (err) {
+      console.error('Failed to report puzzle:', err);
+      setReportMessage(
+        '問題の報告に失敗しました。時間をおいて再度お試しください。'
+      );
+    }
+  }
+
+  function handleResetPuzzle() {
+    if (!puzzle) return;
+    clearPlayProgress(puzzle.id);
+    setElapsedSeconds(0);
+    setIsCleared(false);
+    if (isSudokuPuzzle(puzzle)) {
+      resetSudoku(puzzle.boardData);
+    } else {
+      resetCrossword(puzzle.boardData);
+    }
+  }
+
+  async function handleCopyShareUrl() {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleShareOnX() {
+    if (!puzzle || typeof window === 'undefined') return;
+    const typeLabel = isSudokuPuzzle(puzzle) ? 'ナンプレ' : 'クロスワード';
+    const text = isCleared
+      ? `【${typeLabel}】「${puzzle.title}」（作：${puzzle.author}）をタイム ${formatElapsedTime(elapsedSeconds)} でクリアしました！ #ナンプレクロスワード広場`
+      : `【${typeLabel}】「${puzzle.title}」（作：${puzzle.author}）に挑戦中！ #ナンプレクロスワード広場`;
+    const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+      text
+    )}&url=${encodeURIComponent(window.location.href)}`;
+    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
+        <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center shadow-xs">
+        <h1 className="text-lg font-bold text-rose-900">
+          パズルを読み込めませんでした
+        </h1>
+        <p className="mt-2 text-xs text-rose-700">{loadError}</p>
+        <Link
+          href="/"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>トップページへ戻る</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (!puzzle) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+        <h1 className="text-lg font-bold text-slate-900">
+          パズルが見つかりませんでした
+        </h1>
+        <p className="mt-2 text-xs text-slate-500">
+          削除されたか、URLが正しくない可能性があります。
+        </p>
+        <Link
+          href="/"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>トップページへ戻る</span>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* ナビゲーション & パズルアクションバー */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>パズル一覧に戻る</span>
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyShareUrl}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+          >
+            {copiedUrl ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="text-emerald-700">URLコピー完了！</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>URLをコピー</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetPuzzle}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>最初からやり直す</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={hasReported}
+            onClick={handleReportPuzzle}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              hasReported
+                ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
+                : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+            }`}
+          >
+            <Flag className="h-3.5 w-3.5" />
+            <span>{hasReported ? '報告済み' : '問題を報告'}</span>
+          </button>
+        </div>
+      </div>
+
+      {reportMessage && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-800">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          <span>{reportMessage}</span>
+        </div>
+      )}
+
+      {/* パズル情報ヘッダー */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  isSudokuPuzzle(puzzle)
+                    ? 'bg-sky-100 text-sky-700'
+                    : 'bg-indigo-100 text-indigo-700'
+                }`}
+              >
+                {isSudokuPuzzle(puzzle) ? 'ナンプレ（数独）' : 'クロスワード'}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-bold text-slate-700">
+                <Clock className="h-3.5 w-3.5 text-slate-500" />
+                <span>{formatElapsedTime(elapsedSeconds)}</span>
+              </span>
+              {isCleared && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>クリア済み！</span>
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
+              {puzzle.title}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <User className="h-3.5 w-3.5 text-slate-400" />
+                <span>製作者: {puzzle.author}</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                <time dateTime={puzzle.createdAt}>
+                  公開日: {formatJapaneseDate(puzzle.createdAt, 'numeric')}
+                </time>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-xl bg-slate-50 px-4 py-2.5 text-xs">
+            <div>
+              <span className="text-slate-500">プレイ人数: </span>
+              <strong className="font-bold text-slate-800">
+                {puzzle.playCount}人
+              </strong>
+            </div>
+            <div className="h-4 w-px bg-slate-200" />
+            <div>
+              <span className="text-slate-500">クリア人数: </span>
+              <strong className="font-bold text-emerald-700">
+                {puzzle.clearCount}人
+              </strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ナンプレ プレイ画面 */}
+      {sudokuPuzzle && (
+        <SudokuPlayPanel
+          board={sudoku.board}
+          initialBoard={sudokuPuzzle.boardData.initialBoard}
+          notes={sudoku.notes}
+          duplicates={sudoku.duplicates}
+          selected={sudoku.selected}
+          isNoteMode={sudoku.isNoteMode}
+          onSelectCell={(r, c) => sudoku.setSelected({ r, c })}
+          onToggleNoteMode={sudoku.setIsNoteMode}
+          onInputNumber={sudoku.handleInput}
+        />
+      )}
+
+      {/* クロスワード プレイ画面 */}
+      {crosswordPuzzle && crossword.wordData && (
+        <CrosswordPlayPanel
+          boardData={crosswordPuzzle.boardData}
+          wordData={crossword.wordData}
+          inputs={crossword.inputs}
+          selected={crossword.selected}
+          direction={crossword.direction}
+          draftText={crossword.draftText}
+          activeWords={crossword.activeWords}
+          inputRef={crossword.inputRef}
+          onSelectCell={crossword.selectCell}
+          onToggleDirection={crossword.toggleDirection}
+          onSelectDirection={crossword.setDirection}
+          onDraftTextChange={crossword.setDraftText}
+          onCommitChars={crossword.handleCharInput}
+          onClearCell={crossword.handleClearCell}
+        />
+      )}
+
+      {/* プレイ画面下部広告枠 */}
+      <AdBanner slot="play-bottom" />
+
+      {/* クリア演出モーダル */}
+      {showClearModal && (
+        <ClearModal
+          title={puzzle.title}
+          formattedTime={formatElapsedTime(elapsedSeconds)}
+          playCount={puzzle.playCount}
+          clearCount={puzzle.clearCount}
+          copiedUrl={copiedUrl}
+          onCopyUrl={handleCopyShareUrl}
+          onShareOnX={handleShareOnX}
+          onClose={() => setShowClearModal(false)}
+        />
+      )}
+    </div>
+  );
+}

@@ -2,6 +2,8 @@
 
 import React from 'react';
 
+const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
 export interface SudokuGridProps {
   board: number[][];
   initialBoard?: number[][];
@@ -53,11 +55,7 @@ export function SudokuGrid({
             const cellNotes = notes?.[r]?.[c] ?? [];
             const ghostVal = ghostBoard?.[r]?.[c] ?? 0;
 
-            let bgClass = isInitial
-              ? 'bg-slate-100/90'
-              : val !== 0
-                ? 'bg-white'
-                : 'bg-white';
+            let bgClass = isInitial ? 'bg-slate-100/90' : 'bg-white';
             if (isSameLine) {
               bgClass = 'bg-sky-50';
             }
@@ -106,7 +104,7 @@ export function SudokuGrid({
                   </span>
                 ) : cellNotes.length > 0 ? (
                   <div className="grid h-full w-full grid-cols-3 grid-rows-3 p-0.5">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                    {SUDOKU_DIGITS.map((n) => (
                       <span
                         key={n}
                         className={`flex items-center justify-center text-[9px] leading-none sm:text-[10px] ${

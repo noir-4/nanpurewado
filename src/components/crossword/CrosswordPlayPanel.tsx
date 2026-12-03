@@ -1,10 +1,69 @@
 'use client';
 
 import React from 'react';
-import { CrosswordBoardData } from '@/types/puzzle';
+import { CrosswordBoardData, CrosswordClue } from '@/types/puzzle';
 import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
 import { CrosswordInputBox } from '@/components/crossword/CrosswordInputBox';
 import { ArrowRightLeft } from 'lucide-react';
+
+interface ClueListCardProps {
+  title: string;
+  direction: 'across' | 'down';
+  clues: CrosswordClue[];
+  words: CrosswordWordInfo[];
+  activeWordNumber?: number;
+  onSelectClue: (word: CrosswordWordInfo, direction: 'across' | 'down') => void;
+}
+
+function ClueListCard({
+  title,
+  direction,
+  clues,
+  words,
+  activeWordNumber,
+  onSelectClue,
+}: ClueListCardProps) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+      <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+        {clues.map((clue) => {
+          const isHighlighted = activeWordNumber === clue.number;
+          const wordInfo = words.find((w) => w.number === clue.number);
+
+          return (
+            <li key={`${direction}-${clue.number}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (wordInfo) {
+                    onSelectClue(wordInfo, direction);
+                  }
+                }}
+                className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${
+                  isHighlighted
+                    ? 'border-indigo-400 bg-indigo-50 font-semibold text-indigo-950 shadow-2xs'
+                    : 'border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                    isHighlighted
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {clue.number}
+                </span>
+                <span className="leading-relaxed">{clue.text}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 export interface CrosswordPlayPanelProps {
   boardData: CrosswordBoardData;
@@ -182,95 +241,31 @@ export function CrosswordPlayPanel({
 
       {/* 右カラム：ヨコのカギ・タテのカギ一覧（連動ハイライト付き） */}
       <div className="flex flex-col gap-4 lg:col-span-5">
-        {/* ヨコのカギ */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="text-sm font-bold text-slate-900">ヨコのカギ</h2>
-          <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-            {boardData.clues.across.map((clue) => {
-              const isHighlighted =
-                activeWords.acrossWord?.number === clue.number;
-              const wordInfo = wordData.acrossWords.find(
-                (w) => w.number === clue.number
-              );
+        <ClueListCard
+          title="ヨコのカギ"
+          direction="across"
+          clues={boardData.clues.across}
+          words={wordData.acrossWords}
+          activeWordNumber={activeWords.acrossWord?.number}
+          onSelectClue={(wordInfo, dir) => {
+            onSelectCell(wordInfo.startRow, wordInfo.startCol);
+            onSelectDirection(dir);
+            inputRef.current?.focus({ preventScroll: true });
+          }}
+        />
 
-              return (
-                <li key={`across-${clue.number}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (wordInfo) {
-                        onSelectCell(wordInfo.startRow, wordInfo.startCol);
-                        onSelectDirection('across');
-                        inputRef.current?.focus({ preventScroll: true });
-                      }
-                    }}
-                    className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${
-                      isHighlighted
-                        ? 'border-indigo-400 bg-indigo-50 font-semibold text-indigo-950 shadow-2xs'
-                        : 'border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                        isHighlighted
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {clue.number}
-                    </span>
-                    <span className="leading-relaxed">{clue.text}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* タテのカギ */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="text-sm font-bold text-slate-900">タテのカギ</h2>
-          <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-            {boardData.clues.down.map((clue) => {
-              const isHighlighted =
-                activeWords.downWord?.number === clue.number;
-              const wordInfo = wordData.downWords.find(
-                (w) => w.number === clue.number
-              );
-
-              return (
-                <li key={`down-${clue.number}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (wordInfo) {
-                        onSelectCell(wordInfo.startRow, wordInfo.startCol);
-                        onSelectDirection('down');
-                        inputRef.current?.focus({ preventScroll: true });
-                      }
-                    }}
-                    className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${
-                      isHighlighted
-                        ? 'border-indigo-400 bg-indigo-50 font-semibold text-indigo-950 shadow-2xs'
-                        : 'border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                        isHighlighted
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {clue.number}
-                    </span>
-                    <span className="leading-relaxed">{clue.text}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <ClueListCard
+          title="タテのカギ"
+          direction="down"
+          clues={boardData.clues.down}
+          words={wordData.downWords}
+          activeWordNumber={activeWords.downWord?.number}
+          onSelectClue={(wordInfo, dir) => {
+            onSelectCell(wordInfo.startRow, wordInfo.startCol);
+            onSelectDirection(dir);
+            inputRef.current?.focus({ preventScroll: true });
+          }}
+        />
       </div>
     </section>
   );

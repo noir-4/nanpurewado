@@ -1,11 +1,120 @@
 import React from 'react';
 import Link from 'next/link';
-import { BookOpen, CheckCircle2, Lightbulb, Sparkles, ArrowRight } from 'lucide-react';
+import type { Metadata } from 'next';
+import {
+  BookOpen,
+  CheckCircle2,
+  Lightbulb,
+  Sparkles,
+  ArrowRight,
+  HelpCircle,
+} from 'lucide-react';
+import { Breadcrumb } from '@/components/Breadcrumb';
+import { JsonLd } from '@/components/JsonLd';
+import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
+import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+
+export const metadata: Metadata = {
+  title: 'ナンプレ（数独）の遊び方・解き方のコツ',
+  description:
+    '初心者から中級者までわかるナンプレ（数独）の基本ルール3つと、クロスチェック法・フルハウス・候補数字メモを活用した解き方のコツをわかりやすく解説。',
+  keywords: [
+    'ナンプレ 遊び方',
+    '数独 ルール',
+    'ナンプレ 解き方 コツ',
+    '数独 初心者',
+    'ナンプレ メモ',
+    '唯一解 ナンプレ',
+  ],
+  alternates: {
+    canonical: '/guide/sudoku',
+  },
+  openGraph: {
+    type: 'article',
+    url: '/guide/sudoku',
+    title: `ナンプレ（数独）の遊び方・解き方のコツ | ${SITE_NAME}`,
+    description:
+      'ナンプレ（数独）の基本ルール3つと、初心者でもすぐ実践できる解き方のコツを解説。',
+  },
+};
+
+const SUDOKU_FAQS = [
+  {
+    question: 'ナンプレと数独（Sudoku）は違うパズルですか？',
+    answer:
+      'いいえ、基本ルールは同じ9×9の論理数字パズルです。日本では「ナンプレ（ナンバープレース）」や「数独」と呼ばれています。',
+  },
+  {
+    question: 'ナンプレの「唯一解」とは何ですか？',
+    answer:
+      'ルールを満たす完成盤面が「ただ1通りだけ」に定まることを指します。当サイトでは投稿時に自動で唯一解チェックを行っているため、論理だけで必ず最後まで解けます。',
+  },
+  {
+    question: '途中で分からなくなったときはどうすればいいですか？',
+    answer:
+      'プレイ画面の「メモ入力」モード（キーボードの M キーでも切替可能）を使い、各マスに入りうる候補数字を書き出すのがおすすめです。確定数字を入れると関連する列・ブロックの候補メモも自動で整理されます。',
+  },
+];
 
 export default function SudokuGuidePage() {
+  const breadcrumbs = [
+    { name: 'ホーム', href: '/' },
+    { name: 'ナンプレの遊び方・解き方のコツ', href: '/guide/sudoku' },
+  ];
+
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'ナンプレ（数独）の遊び方・解き方のコツ',
+    description:
+      'ナンプレ（数独）の基本ルール3つと、クロスチェック法や候補数字メモを使った解き方のコツを解説。',
+    inLanguage: 'ja',
+    mainEntityOfPage: getAbsoluteUrl('/guide/sudoku'),
+    author: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+    },
+  };
+
+  const howToJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: 'ナンプレ（数独）の解き方ステップ',
+    description:
+      '初心者から中級者まで実践できるナンプレの基本的な解き方手順。',
+    step: [
+      {
+        '@type': 'HowToStep',
+        name: 'たくさん出ている数字から注目する（クロスチェック法）',
+        text: 'すでに多く配置されている数字を選び、まだその数字が入っていない3×3ブロックに対してタテ・ヨコのラインを照らし合わせて確定マスを探します。',
+      },
+      {
+        '@type': 'HowToStep',
+        name: '残り1・2マスの列やブロックを探す（フルハウス・ラストワン）',
+        text: 'タテ列・ヨコ列・3×3ブロックの中で7〜8個の数字が埋まっている場所を探し、使われていない数字を特定します。',
+      },
+      {
+        '@type': 'HowToStep',
+        name: '候補数字メモ機能を活用する',
+        text: 'メモ入力モードをONにして各マスに入りうる1〜9の候補を仮置きし、候補が1つだけのマスやブロック内で1箇所しか入らない数字を見つけます。',
+      },
+    ],
+  };
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd data={articleJsonLd} />
+      <JsonLd data={howToJsonLd} />
+      <JsonLd data={buildFaqJsonLd(SUDOKU_FAQS)} />
+
+      <Breadcrumb items={breadcrumbs} />
+
+      <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
           <BookOpen className="h-3.5 w-3.5" />
           <span>パズル解説ガイド</span>
@@ -27,21 +136,27 @@ export default function SudokuGuidePage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl bg-slate-50 p-4">
               <div className="text-xs font-bold text-sky-600">ルール 1</div>
-              <h3 className="mt-1 text-sm font-bold text-slate-900">ヨコの列に1〜9</h3>
+              <h3 className="mt-1 text-sm font-bold text-slate-900">
+                ヨコの列に1〜9
+              </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 横一列（9マス）の中に、1〜9の数字が重複しないように1つずつ入ります。
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 p-4">
               <div className="text-xs font-bold text-sky-600">ルール 2</div>
-              <h3 className="mt-1 text-sm font-bold text-slate-900">タテの列に1〜9</h3>
+              <h3 className="mt-1 text-sm font-bold text-slate-900">
+                タテの列に1〜9
+              </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 縦一列（9マス）の中にも、1〜9の数字が重複しないように1つずつ入ります。
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 p-4">
               <div className="text-xs font-bold text-sky-600">ルール 3</div>
-              <h3 className="mt-1 text-sm font-bold text-slate-900">3×3ブロックに1〜9</h3>
+              <h3 className="mt-1 text-sm font-bold text-slate-900">
+                3×3ブロックに1〜9
+              </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 太線で囲まれた3×3のブロック（9マス）の中にも、1〜9が1つずつ入ります。
               </p>
@@ -84,6 +199,25 @@ export default function SudokuGuidePage() {
           </div>
         </section>
 
+        <section className="mt-8 space-y-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <HelpCircle className="h-5 w-5 text-sky-600" />
+            <span>ナンプレに関するよくある質問</span>
+          </h2>
+          <dl className="space-y-3">
+            {SUDOKU_FAQS.map((faq) => (
+              <div key={faq.question} className="rounded-xl bg-slate-50 p-4">
+                <dt className="text-xs font-bold text-slate-900 sm:text-sm">
+                  Q. {faq.question}
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {faq.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <section className="mt-8 rounded-xl bg-sky-50 p-5">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -95,7 +229,7 @@ export default function SudokuGuidePage() {
                 理解したらさっそく公開されているナンプレに挑戦したり、自分で唯一解パズルを作ってみましょう。
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-700"
@@ -112,7 +246,7 @@ export default function SudokuGuidePage() {
             </div>
           </div>
         </section>
-      </div>
+      </article>
     </div>
   );
 }

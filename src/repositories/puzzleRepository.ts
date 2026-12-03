@@ -50,8 +50,22 @@ function getFirestoreDb() {
     return getFirestore(app);
   }
 
+  // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
+  const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
+  if (webappConfigRaw) {
+    try {
+      const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
+      if (parsed && parsed.projectId) {
+        const app = initializeApp(parsed);
+        return getFirestore(app);
+      }
+    } catch {
+      // JSON パース失敗時は後続のデフォルト初期化にフォールバック
+    }
+  }
+
   try {
-    // Firebase App Hosting がビルド時に注入する FIREBASE_WEBAPP_CONFIG で自動初期化
+    // Firebase App Hosting の自動初期化フォールバック
     const app = initializeApp();
     return getFirestore(app);
   } catch {
@@ -81,22 +95,45 @@ function deserializePuzzle(raw: SerializedPuzzle | BasePuzzle): BasePuzzle {
       ? (JSON.parse(raw.boardData) as SudokuBoardData | CrosswordBoardData)
       : raw.boardData;
 
-  return {
-    ...raw,
+  const baseMeta = {
+    id: raw.id,
+    title: raw.title,
+    author: raw.author,
     playCount: Number(raw.playCount ?? 0),
     clearCount: Number(raw.clearCount ?? 0),
     reportCount: Number(raw.reportCount ?? 0),
     searchKeywords: Array.isArray(raw.searchKeywords) ? raw.searchKeywords : [],
-    boardData: parsedBoardData,
+    createdAt: raw.createdAt,
+  };
+
+  if (raw.type === 'sudoku') {
+    return {
+      ...baseMeta,
+      type: 'sudoku',
+      boardData: parsedBoardData as SudokuBoardData,
+    };
+  }
+
+  return {
+    ...baseMeta,
+    type: 'crossword',
+    boardData: parsedBoardData as CrosswordBoardData,
   };
 }
 
-export interface CreatePuzzleInput {
-  type: PuzzleType;
-  title: string;
-  author: string;
-  boardData: SudokuBoardData | CrosswordBoardData;
-}
+export type CreatePuzzleInput =
+  | {
+      type: 'sudoku';
+      title: string;
+      author: string;
+      boardData: SudokuBoardData;
+    }
+  | {
+      type: 'crossword';
+      title: string;
+      author: string;
+      boardData: CrosswordBoardData;
+    };
 
 async function fetchPuzzlesByType(type: PuzzleType): Promise<BasePuzzle[]> {
   const db = getFirestoreDb();
@@ -178,12 +215,11 @@ export const puzzleRepository = {
   async createPuzzle(input: CreatePuzzleInput): Promise<BasePuzzle> {
     const cleanTitle = input.title.trim().slice(0, 100);
     const cleanAuthor = (input.author.trim() || '名無しさん').slice(0, 50);
-    const newPuzzle: BasePuzzle = {
+    const baseMeta = {
       id:
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
           : `puzzle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      type: input.type,
       title: cleanTitle,
       author: cleanAuthor,
       playCount: 0,
@@ -194,8 +230,11 @@ export const puzzleRepository = {
         500
       ),
       createdAt: new Date().toISOString(),
-      boardData: input.boardData,
     };
+    const newPuzzle: BasePuzzle =
+      input.type === 'sudoku'
+        ? { ...baseMeta, type: 'sudoku', boardData: input.boardData }
+        : { ...baseMeta, type: 'crossword', boardData: input.boardData };
 
     const db = getFirestoreDb();
     const serialized = serializePuzzle(newPuzzle);
@@ -207,7 +246,7 @@ export const puzzleRepository = {
   },
 
   /**
-   * プレイ回数を +1 加算する
+   * プレイ人数を +1 加算する
    */
   async incrementPlayCount(id: string, type: PuzzleType): Promise<void> {
     const db = getFirestoreDb();
@@ -217,7 +256,7 @@ export const puzzleRepository = {
   },
 
   /**
-   * クリア回数を +1 加算する
+   * クリア人数を +1 加算する
    */
   async incrementClearCount(id: string, type: PuzzleType): Promise<void> {
     const db = getFirestoreDb();

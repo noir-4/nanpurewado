@@ -26,6 +26,29 @@ export function cloneSudokuBoard(board: number[][]): number[][] {
   return board.map((row) => [...row]);
 }
 
+function markGroupDuplicates(
+  board: number[][],
+  coords: Array<[number, number]>,
+  duplicates: boolean[][]
+): void {
+  const positionsByNum = new Map<number, Array<[number, number]>>();
+  for (const [r, c] of coords) {
+    const val = board[r][c];
+    if (val >= 1 && val <= 9) {
+      const list = positionsByNum.get(val) ?? [];
+      list.push([r, c]);
+      positionsByNum.set(val, list);
+    }
+  }
+  positionsByNum.forEach((positions) => {
+    if (positions.length >= 2) {
+      positions.forEach(([r, c]) => {
+        duplicates[r][c] = true;
+      });
+    }
+  });
+}
+
 /**
  * 現在の盤面上で「同じヨコ行」「同じタテ列」「同じ3x3ブロック」内に
  * 同じ数字（1〜9）が2つ以上存在する場合、該当する全マスの位置を true として返す
@@ -35,69 +58,26 @@ export function findDuplicateCells(board: number[][]): boolean[][] {
     Array(9).fill(false)
   );
 
-  // ヨコ行の重複チェック
-  for (let r = 0; r < 9; r++) {
-    const positionsByNum = new Map<number, number[]>();
-    for (let c = 0; c < 9; c++) {
-      const val = board[r][c];
-      if (val >= 1 && val <= 9) {
-        const list = positionsByNum.get(val) ?? [];
-        list.push(c);
-        positionsByNum.set(val, list);
-      }
+  for (let i = 0; i < 9; i++) {
+    const rowCoords: Array<[number, number]> = [];
+    const colCoords: Array<[number, number]> = [];
+    for (let j = 0; j < 9; j++) {
+      rowCoords.push([i, j]);
+      colCoords.push([j, i]);
     }
-    positionsByNum.forEach((cols) => {
-      if (cols.length >= 2) {
-        cols.forEach((c) => {
-          duplicates[r][c] = true;
-        });
-      }
-    });
+    markGroupDuplicates(board, rowCoords, duplicates);
+    markGroupDuplicates(board, colCoords, duplicates);
   }
 
-  // タテ列の重複チェック
-  for (let c = 0; c < 9; c++) {
-    const positionsByNum = new Map<number, number[]>();
-    for (let r = 0; r < 9; r++) {
-      const val = board[r][c];
-      if (val >= 1 && val <= 9) {
-        const list = positionsByNum.get(val) ?? [];
-        list.push(r);
-        positionsByNum.set(val, list);
-      }
-    }
-    positionsByNum.forEach((rows) => {
-      if (rows.length >= 2) {
-        rows.forEach((r) => {
-          duplicates[r][c] = true;
-        });
-      }
-    });
-  }
-
-  // 3x3ブロックの重複チェック
   for (let br = 0; br < 3; br++) {
     for (let bc = 0; bc < 3; bc++) {
-      const positionsByNum = new Map<number, [number, number][]>();
+      const boxCoords: Array<[number, number]> = [];
       for (let dr = 0; dr < 3; dr++) {
         for (let dc = 0; dc < 3; dc++) {
-          const r = br * 3 + dr;
-          const c = bc * 3 + dc;
-          const val = board[r][c];
-          if (val >= 1 && val <= 9) {
-            const list = positionsByNum.get(val) ?? [];
-            list.push([r, c]);
-            positionsByNum.set(val, list);
-          }
+          boxCoords.push([br * 3 + dr, bc * 3 + dc]);
         }
       }
-      positionsByNum.forEach((coords) => {
-        if (coords.length >= 2) {
-          coords.forEach(([r, c]) => {
-            duplicates[r][c] = true;
-          });
-        }
-      });
+      markGroupDuplicates(board, boxCoords, duplicates);
     }
   }
 

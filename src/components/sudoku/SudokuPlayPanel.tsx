@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { SudokuGrid } from '@/components/sudoku/SudokuGrid';
 import { Eraser, Pencil, PenTool } from 'lucide-react';
+
+const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export interface SudokuPlayPanelProps {
   board: number[][];
@@ -27,6 +29,19 @@ export function SudokuPlayPanel({
   onToggleNoteMode,
   onInputNumber,
 }: SudokuPlayPanelProps) {
+  const placedCounts = useMemo(() => {
+    const counts = Array<number>(10).fill(0);
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const val = board[r]?.[c] ?? 0;
+        if (val >= 1 && val <= 9) {
+          counts[val]++;
+        }
+      }
+    }
+    return counts;
+  }, [board]);
+
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 9x9 盤面 */}
@@ -98,13 +113,8 @@ export function SudokuPlayPanel({
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
-                let placedCount = 0;
-                for (let r = 0; r < 9; r++) {
-                  for (let c = 0; c < 9; c++) {
-                    if (board[r]?.[c] === num) placedCount++;
-                  }
-                }
+              {SUDOKU_DIGITS.map((num) => {
+                const remaining = Math.max(0, 9 - placedCounts[num]);
 
                 return (
                   <button
@@ -119,7 +129,7 @@ export function SudokuPlayPanel({
                   >
                     <span className="text-xl font-bold">{num}</span>
                     <span className="text-[10px] text-slate-400">
-                      残り {Math.max(0, 9 - placedCount)}
+                      残り {remaining}
                     </span>
                   </button>
                 );

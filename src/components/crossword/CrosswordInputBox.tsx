@@ -4,6 +4,21 @@ import React, { useRef } from 'react';
 import { extractHiraganaAndPendingRomaji } from '@/utils/crosswordLogic';
 import { Eraser } from 'lucide-react';
 
+const BASIC_KANA_CHARS = Array.from(
+  'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー'
+);
+
+const VOICED_KANA_CHARS = Array.from(
+  'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'
+);
+
+const ARROW_KEY_TO_DIR: Record<string, 'up' | 'down' | 'left' | 'right'> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
+
 export interface CrosswordInputBoxProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   draftText: string;
@@ -36,6 +51,14 @@ export function CrosswordInputBox({
 }: CrosswordInputBoxProps) {
   const isComposingRef = useRef(false);
 
+  function processAndCommitInput(rawValue: string) {
+    const { converted, pending } = extractHiraganaAndPendingRomaji(rawValue);
+    if (converted) {
+      onCommitChars(converted);
+    }
+    onDraftTextChange(pending);
+  }
+
   return (
     <div className="w-full space-y-3">
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -54,13 +77,7 @@ export function CrosswordInputBox({
             }}
             onCompositionEnd={(e) => {
               isComposingRef.current = false;
-              const val = e.currentTarget.value;
-              const { converted, pending } =
-                extractHiraganaAndPendingRomaji(val);
-              if (converted) {
-                onCommitChars(converted);
-              }
-              onDraftTextChange(pending);
+              processAndCommitInput(e.currentTarget.value);
             }}
             onChange={(e) => {
               const val = e.target.value;
@@ -68,12 +85,7 @@ export function CrosswordInputBox({
                 onDraftTextChange(val);
                 return;
               }
-              const { converted, pending } =
-                extractHiraganaAndPendingRomaji(val);
-              if (converted) {
-                onCommitChars(converted);
-              }
-              onDraftTextChange(pending);
+              processAndCommitInput(val);
             }}
             onKeyDown={(e) => {
               if (isComposingRef.current) return;
@@ -87,20 +99,9 @@ export function CrosswordInputBox({
                 e.preventDefault();
                 onCommitChars('ん');
                 onDraftTextChange('');
-              } else if (onArrowKey) {
-                if (e.key === 'ArrowUp') {
-                  e.preventDefault();
-                  onArrowKey('up');
-                } else if (e.key === 'ArrowDown') {
-                  e.preventDefault();
-                  onArrowKey('down');
-                } else if (e.key === 'ArrowLeft') {
-                  e.preventDefault();
-                  onArrowKey('left');
-                } else if (e.key === 'ArrowRight') {
-                  e.preventDefault();
-                  onArrowKey('right');
-                }
+              } else if (onArrowKey && ARROW_KEY_TO_DIR[e.key]) {
+                e.preventDefault();
+                onArrowKey(ARROW_KEY_TO_DIR[e.key]);
               }
             }}
             placeholder={placeholder}
@@ -127,9 +128,7 @@ export function CrosswordInputBox({
           </summary>
           <div className="mt-3 space-y-2">
             <div className="grid grid-cols-10 gap-1">
-              {Array.from(
-                'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー'
-              ).map((ch) => (
+              {BASIC_KANA_CHARS.map((ch) => (
                 <button
                   key={ch}
                   type="button"
@@ -141,9 +140,7 @@ export function CrosswordInputBox({
               ))}
             </div>
             <div className="grid grid-cols-10 gap-1 pt-1">
-              {Array.from(
-                'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'
-              ).map((ch) => (
+              {VOICED_KANA_CHARS.map((ch) => (
                 <button
                   key={ch}
                   type="button"

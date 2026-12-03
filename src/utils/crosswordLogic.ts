@@ -178,6 +178,17 @@ const ROMAJI_TABLE: Record<string, string> = {
   'ー': 'ー',
 };
 
+// 有効なローマ字プレフィックス集合を事前構築（入力ごとの Object.keys 走査を回避）
+const ROMAJI_PREFIXES: Set<string> = (() => {
+  const prefixes = new Set<string>();
+  for (const key of Object.keys(ROMAJI_TABLE)) {
+    for (let len = 1; len <= key.length; len++) {
+      prefixes.add(key.slice(0, len));
+    }
+  }
+  return prefixes;
+})();
+
 /**
  * カタカナをひらがなに変換し、小文字（っ、ゃ、ゅ、ょ、ぁ、ぃ、ぅ、ぇ、ぉ、ゎ）を
  * 大文字（つ、や、ゆ、よ、あ、い、う、え、お、わ）に正規化する。
@@ -289,10 +300,7 @@ export function extractHiraganaAndPendingRomaji(rawInput: string): {
       }
 
       // まだ途中の有効なプレフィックス（例: "k", "sh", "ch", "ts", "ky", "n"）か判定
-      const isPrefix = Object.keys(ROMAJI_TABLE).some((key) =>
-        key.startsWith(romajiBuffer)
-      );
-      if (isPrefix && !forceAll) {
+      if (ROMAJI_PREFIXES.has(romajiBuffer) && !forceAll) {
         return;
       }
 

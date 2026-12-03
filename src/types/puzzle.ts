@@ -1,18 +1,5 @@
 export type PuzzleType = 'sudoku' | 'crossword';
 
-export interface BasePuzzle {
-  id: string;              // UUID (crypto.randomUUID())
-  type: PuzzleType;
-  title: string;           // パズルの題名
-  author: string;          // 製作者名（未入力時は「名無しさん」等のデフォルト値）
-  playCount: number;       // プレイ画面を開いた累計回数
-  clearCount: number;      // クリアした累計回数
-  reportCount: number;     // 通報回数（一定数以上で一覧から非表示）
-  searchKeywords: string[]; // タイトルと製作者名から自動生成した1〜2文字のN-gram配列（将来のFirestore検索用）
-  createdAt: string;       // ISO日時文字列
-  boardData: SudokuBoardData | CrosswordBoardData; // Firestore保存時はJSON文字列化
-}
-
 // ナンプレ用データ
 export interface SudokuBoardData {
   initialBoard: number[][];  // 9x9（0は空白、1〜9は初期配置数字）
@@ -41,7 +28,41 @@ export interface CrosswordBoardData {
   };
 }
 
+export interface PuzzleMeta {
+  id: string;              // UUID (crypto.randomUUID())
+  title: string;           // パズルの題名
+  author: string;          // 製作者名（未入力時は「名無しさん」等のデフォルト値）
+  playCount: number;       // プレイ人数（ブラウザ単位の累計カウント）
+  clearCount: number;      // クリア人数（ブラウザ単位の累計カウント）
+  reportCount: number;     // 通報回数（一定数以上で一覧から非表示）
+  searchKeywords: string[]; // タイトルと製作者名から自動生成した1〜2文字のN-gram配列（将来のFirestore検索用）
+  createdAt: string;       // ISO日時文字列
+}
+
+export interface SudokuPuzzle extends PuzzleMeta {
+  type: 'sudoku';
+  boardData: SudokuBoardData;
+}
+
+export interface CrosswordPuzzle extends PuzzleMeta {
+  type: 'crossword';
+  boardData: CrosswordBoardData;
+}
+
+export type BasePuzzle = SudokuPuzzle | CrosswordPuzzle;
+
+export function isSudokuPuzzle(puzzle: BasePuzzle): puzzle is SudokuPuzzle {
+  return puzzle.type === 'sudoku';
+}
+
+export function isCrosswordPuzzle(
+  puzzle: BasePuzzle
+): puzzle is CrosswordPuzzle {
+  return puzzle.type === 'crossword';
+}
+
 // Firestore保存用シリアライズデータ型
-export interface SerializedPuzzle extends Omit<BasePuzzle, 'boardData'> {
+export interface SerializedPuzzle extends PuzzleMeta {
+  type: PuzzleType;
   boardData: string;
 }

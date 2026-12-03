@@ -1,9 +1,36 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { Shield, FileText, Lock } from 'lucide-react';
+import { Breadcrumb } from '@/components/Breadcrumb';
+import { JsonLd } from '@/components/JsonLd';
+import { buildBreadcrumbJsonLd } from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
+
+export const metadata: Metadata = {
+  title: '利用規約・プライバシーポリシー',
+  description: `${SITE_NAME}の利用規約、投稿コンテンツのガイドライン、通報機能、Web Storageや広告配信に関するプライバシーポリシーを掲載しています。`,
+  alternates: {
+    canonical: '/terms',
+  },
+  openGraph: {
+    type: 'website',
+    url: '/terms',
+    title: `利用規約・プライバシーポリシー | ${SITE_NAME}`,
+    description: `${SITE_NAME}の利用規約およびプライバシーポリシー。`,
+  },
+};
 
 export default function TermsPage() {
+  const breadcrumbs = [
+    { name: 'ホーム', href: '/' },
+    { name: '利用規約・プライバシーポリシー', href: '/terms' },
+  ];
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+      <Breadcrumb items={breadcrumbs} />
+
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
           <FileText className="h-3.5 w-3.5" />
@@ -73,7 +100,7 @@ export default function TermsPage() {
                 1. ローカルストレージ・セッションストレージの利用について
               </h3>
               <p className="mt-1">
-                当サイトでは、プレイ途中の進捗データの保存および同一セッション内での重複カウント防止のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。これらは個人を特定する情報を含みません。
+                当サイトでは、プレイ途中の進捗データの保存、ブラウザ単位でのプレイ人数・クリア人数の重複カウント防止、および通報状態の管理のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。これらは個人を特定する情報を含みません。
               </p>
             </div>
 
@@ -87,7 +114,7 @@ export default function TermsPage() {
             <div>
               <h3 className="font-bold text-slate-900">3. アクセス解析およびデータベースについて</h3>
               <p className="mt-1">
-                投稿されたパズルデータ（タイトル、製作者名、盤面データ、プレイ回数、クリア回数、作成日時）は全体公開データとして保存・表示されます。本名や連絡先などの個人情報は絶対に入力しないでください。
+                投稿されたパズルデータ（タイトル、製作者名、盤面データ、プレイ人数、クリア人数、作成日時）は全体公開データとして保存・表示されます。本名や連絡先などの個人情報は絶対に入力しないでください。
               </p>
             </div>
           </div>

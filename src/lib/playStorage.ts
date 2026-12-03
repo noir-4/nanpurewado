@@ -1,0 +1,146 @@
+import { PuzzleType } from '@/types/puzzle';
+
+export interface SavedPlayProgress {
+  type: PuzzleType;
+  sudokuBoard?: number[][];
+  sudokuNotes?: number[][][];
+  cwInputs?: string[][];
+  elapsedSeconds: number;
+  isCleared: boolean;
+}
+
+const PROGRESS_KEY_PREFIX = 'nanpurewado_progress_';
+const PLAYED_KEY_PREFIX = 'nanpurewado_played_';
+const CLEARED_KEY_PREFIX = 'nanpurewado_cleared_';
+const REPORTED_KEY_PREFIX = 'nanpurewado_reported_';
+
+function isBrowser(): boolean {
+  return typeof window !== 'undefined';
+}
+
+export function loadPlayProgress(puzzleId: string): SavedPlayProgress | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROGRESS_KEY_PREFIX}${puzzleId}`);
+    if (!raw) return null;
+    return JSON.parse(raw) as SavedPlayProgress;
+  } catch {
+    return null;
+  }
+}
+
+export function savePlayProgress(
+  puzzleId: string,
+  payload: SavedPlayProgress
+): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(
+      `${PROGRESS_KEY_PREFIX}${puzzleId}`,
+      JSON.stringify(payload)
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function clearPlayProgress(puzzleId: string): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(`${PROGRESS_KEY_PREFIX}${puzzleId}`);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getPersistentFlag(prefix: string, puzzleId: string): boolean {
+  if (!isBrowser()) return false;
+  const key = `${prefix}${puzzleId}`;
+  try {
+    return Boolean(
+      window.localStorage.getItem(key) || window.sessionStorage.getItem(key)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function setPersistentFlag(prefix: string, puzzleId: string): void {
+  if (!isBrowser()) return;
+  const key = `${prefix}${puzzleId}`;
+  try {
+    window.localStorage.setItem(key, 'true');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function removePersistentFlag(prefix: string, puzzleId: string): void {
+  if (!isBrowser()) return;
+  const key = `${prefix}${puzzleId}`;
+  try {
+    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getSessionFlag(prefix: string, puzzleId: string): boolean {
+  if (!isBrowser()) return false;
+  try {
+    return Boolean(window.sessionStorage.getItem(`${prefix}${puzzleId}`));
+  } catch {
+    return false;
+  }
+}
+
+function setSessionFlag(prefix: string, puzzleId: string): void {
+  if (!isBrowser()) return;
+  try {
+    window.sessionStorage.setItem(`${prefix}${puzzleId}`, 'true');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * プレイ人数・クリア人数はブラウザ単位（localStorage）で1人1カウント、
+ * 通報済み状態はセッション単位（sessionStorage）で管理する。
+ */
+export const playTrackingFlags = {
+  hasPlayed: (id: string) => getPersistentFlag(PLAYED_KEY_PREFIX, id),
+  markPlayed: (id: string) => setPersistentFlag(PLAYED_KEY_PREFIX, id),
+  unmarkPlayed: (id: string) => removePersistentFlag(PLAYED_KEY_PREFIX, id),
+
+  hasCleared: (id: string) => getPersistentFlag(CLEARED_KEY_PREFIX, id),
+  markCleared: (id: string) => setPersistentFlag(CLEARED_KEY_PREFIX, id),
+  unmarkCleared: (id: string) => removePersistentFlag(CLEARED_KEY_PREFIX, id),
+
+  hasReported: (id: string) => getSessionFlag(REPORTED_KEY_PREFIX, id),
+  markReported: (id: string) => setSessionFlag(REPORTED_KEY_PREFIX, id),
+};
+
+/**
+ * 指定パズルがこのブラウザでクリア済みかどうかを判定する。
+ * クリア済みフラグまたは保存済み進捗データの isCleared を参照する。
+ */
+export function isPuzzleClearedLocally(puzzleId: string): boolean {
+  if (!isBrowser()) return false;
+  if (playTrackingFlags.hasCleared(puzzleId)) return true;
+  return Boolean(loadPlayProgress(puzzleId)?.isCleared);
+}
+
+/**
+ * 渡されたパズルID群のうち、このブラウザでクリア済みのID集合を返す。
+ */
+export function getClearedPuzzleIds(puzzleIds: string[]): Set<string> {
+  const cleared = new Set<string>();
+  if (!isBrowser()) return cleared;
+  for (const id of puzzleIds) {
+    if (isPuzzleClearedLocally(id)) {
+      cleared.add(id);
+    }
+  }
+  return cleared;
+}

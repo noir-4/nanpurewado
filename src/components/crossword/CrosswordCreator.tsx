@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { CrosswordCell, CrosswordClue } from '@/types/puzzle';
-import { AutoNumberResult } from '@/utils/crosswordLogic';
+import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
 import { CrosswordInputBox } from '@/components/crossword/CrosswordInputBox';
 import {
   AlertCircle,
@@ -13,6 +13,106 @@ import {
   Square,
   Type,
 } from 'lucide-react';
+
+const GRID_SIZE_OPTIONS = Array.from({ length: 13 }, (_, i) => i + 3);
+
+interface SizeAxisControlProps {
+  label: string;
+  unit: string;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+function SizeAxisControl({ label, unit, value, onChange }: SizeAxisControlProps) {
+  return (
+    <div>
+      <div className="flex justify-between text-xs font-semibold text-slate-700">
+        <span>
+          {label}: {value}マス
+        </span>
+        <select
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs"
+        >
+          {GRID_SIZE_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n}
+              {unit}
+            </option>
+          ))}
+        </select>
+      </div>
+      <input
+        type="range"
+        aria-label={`${label}スライダー`}
+        min={3}
+        max={15}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1.5 w-full accent-indigo-600"
+      />
+    </div>
+  );
+}
+
+interface ClueEditorListProps {
+  directionLabel: 'ヨコ' | 'タテ';
+  keyPrefix: string;
+  words: CrosswordWordInfo[];
+  clues: CrosswordClue[];
+  onUpdateClue: (number: number, text: string) => void;
+}
+
+function ClueEditorList({
+  directionLabel,
+  keyPrefix,
+  words,
+  clues,
+  onUpdateClue,
+}: ClueEditorListProps) {
+  return (
+    <div>
+      <h3 className="text-sm font-bold text-slate-900">
+        {directionLabel}のカギ（自動採番：{words.length}件）
+      </h3>
+      {words.length === 0 ? (
+        <p className="mt-2 text-xs text-slate-400">
+          {directionLabel}に2マス以上続く白マスがあると自動で番号が表示されます
+        </p>
+      ) : (
+        <div className="mt-2.5 max-h-60 space-y-2.5 overflow-y-auto pr-1">
+          {words.map((word) => {
+            const clueObj = clues.find((c) => c.number === word.number);
+            return (
+              <div
+                key={`${keyPrefix}-input-${word.number}`}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-indigo-700">
+                    {directionLabel} {word.number}番
+                  </span>
+                  <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
+                    答え：{word.answer}
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={clueObj?.text ?? ''}
+                  onChange={(e) => onUpdateClue(word.number, e.target.value)}
+                  placeholder={`「${word.answer}」のヒント文を入力...`}
+                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export interface CrosswordCreatorProps {
   rows: number;
@@ -99,55 +199,18 @@ export function CrosswordCreator({
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <div className="flex justify-between text-xs font-semibold text-slate-700">
-                  <span>タテ（行数）: {rows}マス</span>
-                  <select
-                    value={rows}
-                    onChange={(e) => onResize(Number(e.target.value), cols)}
-                    className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs"
-                  >
-                    {Array.from({ length: 13 }, (_, i) => i + 3).map((n) => (
-                      <option key={n} value={n}>
-                        {n}行
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="range"
-                  min={3}
-                  max={15}
-                  value={rows}
-                  onChange={(e) => onResize(Number(e.target.value), cols)}
-                  className="mt-1.5 w-full accent-indigo-600"
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs font-semibold text-slate-700">
-                  <span>ヨコ（列数）: {cols}マス</span>
-                  <select
-                    value={cols}
-                    onChange={(e) => onResize(rows, Number(e.target.value))}
-                    className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs"
-                  >
-                    {Array.from({ length: 13 }, (_, i) => i + 3).map((n) => (
-                      <option key={n} value={n}>
-                        {n}列
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="range"
-                  min={3}
-                  max={15}
-                  value={cols}
-                  onChange={(e) => onResize(rows, Number(e.target.value))}
-                  className="mt-1.5 w-full accent-indigo-600"
-                />
-              </div>
+              <SizeAxisControl
+                label="タテ（行数）"
+                unit="行"
+                value={rows}
+                onChange={(nextRows) => onResize(nextRows, cols)}
+              />
+              <SizeAxisControl
+                label="ヨコ（列数）"
+                unit="列"
+                value={cols}
+                onChange={(nextCols) => onResize(rows, nextCols)}
+              />
             </div>
           </div>
 
@@ -347,93 +410,21 @@ export function CrosswordCreator({
               </p>
             </div>
 
-            {/* ヨコのカギ入力リスト */}
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                ヨコのカギ（自動採番：{numbered.acrossWords.length}件）
-              </h3>
-              {numbered.acrossWords.length === 0 ? (
-                <p className="mt-2 text-xs text-slate-400">
-                  ヨコに2マス以上続く白マスがあると自動で番号が表示されます
-                </p>
-              ) : (
-                <div className="mt-2.5 max-h-60 space-y-2.5 overflow-y-auto pr-1">
-                  {numbered.acrossWords.map((word) => {
-                    const clueObj = acrossClues.find(
-                      (c) => c.number === word.number
-                    );
-                    return (
-                      <div
-                        key={`across-input-${word.number}`}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-indigo-700">
-                            ヨコ {word.number}番
-                          </span>
-                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
-                            答え：{word.answer}
-                          </span>
-                        </div>
-                        <input
-                          type="text"
-                          value={clueObj?.text ?? ''}
-                          onChange={(e) =>
-                            onUpdateAcrossClue(word.number, e.target.value)
-                          }
-                          placeholder={`「${word.answer}」のヒント文を入力...`}
-                          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <ClueEditorList
+              directionLabel="ヨコ"
+              keyPrefix="across"
+              words={numbered.acrossWords}
+              clues={acrossClues}
+              onUpdateClue={onUpdateAcrossClue}
+            />
 
-            {/* タテのカギ入力リスト */}
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                タテのカギ（自動採番：{numbered.downWords.length}件）
-              </h3>
-              {numbered.downWords.length === 0 ? (
-                <p className="mt-2 text-xs text-slate-400">
-                  タテに2マス以上続く白マスがあると自動で番号が表示されます
-                </p>
-              ) : (
-                <div className="mt-2.5 max-h-60 space-y-2.5 overflow-y-auto pr-1">
-                  {numbered.downWords.map((word) => {
-                    const clueObj = downClues.find(
-                      (c) => c.number === word.number
-                    );
-                    return (
-                      <div
-                        key={`down-input-${word.number}`}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-indigo-700">
-                            タテ {word.number}番
-                          </span>
-                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
-                            答え：{word.answer}
-                          </span>
-                        </div>
-                        <input
-                          type="text"
-                          value={clueObj?.text ?? ''}
-                          onChange={(e) =>
-                            onUpdateDownClue(word.number, e.target.value)
-                          }
-                          placeholder={`「${word.answer}」のヒント文を入力...`}
-                          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <ClueEditorList
+              directionLabel="タテ"
+              keyPrefix="down"
+              words={numbered.downWords}
+              clues={downClues}
+              onUpdateClue={onUpdateDownClue}
+            />
           </div>
 
           {/* クロスワード公開ボタン */}
