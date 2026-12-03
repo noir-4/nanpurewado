@@ -227,7 +227,7 @@ export function CrosswordPlayPanel({
           )}
         </div>
 
-        {/* ひらがな・ローマ字入力フォーム & 五十音パッド */}
+        {/* カタカナ・ひらがな・ローマ字入力フォーム & 五十音パッド */}
         <div className="mt-5 w-full max-w-[440px]">
           <CrosswordInputBox
             inputRef={inputRef}

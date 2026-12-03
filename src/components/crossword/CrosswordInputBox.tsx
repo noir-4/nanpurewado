@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { extractHiraganaAndPendingRomaji } from '@/utils/crosswordLogic';
+import { extractKatakanaAndPendingRomaji } from '@/utils/crosswordLogic';
 import { Eraser } from 'lucide-react';
 
 const BASIC_KANA_CHARS = Array.from(
-  'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー'
+  'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンー'
 );
 
 const VOICED_KANA_CHARS = Array.from(
-  'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'
+  'ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポヴ'
 );
 
 const ARROW_KEY_TO_DIR: Record<string, 'up' | 'down' | 'left' | 'right'> = {
@@ -33,9 +33,9 @@ export interface CrosswordInputBoxProps {
 }
 
 /**
- * クロスワード用のひらがな・ローマ字入力フォーム＆五十音パレット共通コンポーネント
- * - 日本語IME変換中の文字列を消去せず保持（ka → か 等の変換を妨げない）
- * - IMEオフ（半角英数）時の直接ローマ字変換（ka → か、nn → ん 等）にも対応
+ * クロスワード用のカタカナ・ひらがな・ローマ字入力フォーム＆五十音パレット共通コンポーネント
+ * - 日本語IME変換中の文字列を消去せず保持し、ひらがな入力も自動でカタカナへ正規化
+ * - IMEオフ（半角英数）時の直接ローマ字変換（ka → カ、nn → ン 等）にも対応
  */
 export function CrosswordInputBox({
   inputRef,
@@ -44,15 +44,15 @@ export function CrosswordInputBox({
   onCommitChars,
   onBackspaceEmpty,
   onArrowKey,
-  placeholder = 'ここをタップして入力（例: ka → か）...',
-  label = '選択マスへ文字を入力（ローマ字「ka→か」や日本語IMEに対応・小文字「っ/ゃ/ゅ/ょ」は自動で「つ/や/ゆ/よ」に変換）',
+  placeholder = 'ここをタップして入力（例: ka → カ）...',
+  label = '選択マスへ文字を入力（カタカナ・ひらがな・ローマ字「ka→カ」対応・小文字「ッ/ャ/ュ/ョ」は自動で「ツ/ヤ/ユ/ヨ」に変換）',
   clearButtonLabel = '1字消す',
   showKanaPalette = true,
 }: CrosswordInputBoxProps) {
   const isComposingRef = useRef(false);
 
   function processAndCommitInput(rawValue: string) {
-    const { converted, pending } = extractHiraganaAndPendingRomaji(rawValue);
+    const { converted, pending } = extractKatakanaAndPendingRomaji(rawValue);
     if (converted) {
       onCommitChars(converted);
     }
@@ -97,7 +97,7 @@ export function CrosswordInputBox({
                 onBackspaceEmpty();
               } else if (e.key === 'Enter' && draftText === 'n') {
                 e.preventDefault();
-                onCommitChars('ん');
+                onCommitChars('ン');
                 onDraftTextChange('');
               } else if (onArrowKey && ARROW_KEY_TO_DIR[e.key]) {
                 e.preventDefault();
@@ -124,7 +124,7 @@ export function CrosswordInputBox({
       {showKanaPalette && (
         <details className="rounded-xl border border-slate-200 bg-white p-3">
           <summary className="cursor-pointer text-xs font-bold text-slate-700">
-            画面上の五十音パッドで入力する（クリックで開閉）
+            画面上のカタカナ五十音パッドで入力する（クリックで開閉）
           </summary>
           <div className="mt-3 space-y-2">
             <div className="grid grid-cols-10 gap-1">

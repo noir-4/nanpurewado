@@ -5,175 +5,187 @@ import {
 } from '@/types/puzzle';
 
 const SMALL_TO_LARGE_MAP: Record<string, string> = {
-  ぁ: 'あ',
-  ぃ: 'い',
-  ぅ: 'う',
-  ぇ: 'え',
-  ぉ: 'お',
-  っ: 'つ',
-  ゃ: 'や',
-  ゅ: 'ゆ',
-  ょ: 'よ',
-  ゎ: 'わ',
-  ゕ: 'か',
-  ゖ: 'け',
+  ァ: 'ア',
+  ィ: 'イ',
+  ゥ: 'ウ',
+  ェ: 'エ',
+  ォ: 'オ',
+  ッ: 'ツ',
+  ャ: 'ヤ',
+  ュ: 'ユ',
+  ョ: 'ヨ',
+  ヮ: 'ワ',
+  ヵ: 'カ',
+  ヶ: 'ケ',
 };
 
 const ROMAJI_TABLE: Record<string, string> = {
-  a: 'あ',
-  i: 'い',
-  u: 'う',
-  e: 'え',
-  o: 'お',
-  ka: 'か',
-  ki: 'き',
-  ku: 'く',
-  ke: 'け',
-  ko: 'こ',
-  sa: 'さ',
-  si: 'し',
-  shi: 'し',
-  su: 'す',
-  se: 'せ',
-  so: 'そ',
-  ta: 'た',
-  ti: 'ち',
-  chi: 'ち',
-  tu: 'つ',
-  tsu: 'つ',
-  te: 'て',
-  to: 'と',
-  na: 'な',
-  ni: 'に',
-  nu: 'ぬ',
-  ne: 'ね',
-  no: 'の',
-  ha: 'は',
-  hi: 'ひ',
-  hu: 'ふ',
-  fu: 'ふ',
-  he: 'へ',
-  ho: 'ほ',
-  ma: 'ま',
-  mi: 'み',
-  mu: 'む',
-  me: 'め',
-  mo: 'も',
-  ya: 'や',
-  yu: 'ゆ',
-  yo: 'よ',
-  ra: 'ら',
-  ri: 'り',
-  ru: 'る',
-  re: 'れ',
-  ro: 'ろ',
-  wa: 'わ',
-  wo: 'を',
-  nn: 'ん',
-  "n'": 'ん',
-  xn: 'ん',
-  ga: 'が',
-  gi: 'ぎ',
-  gu: 'ぐ',
-  ge: 'げ',
-  go: 'ご',
-  za: 'ざ',
-  zi: 'じ',
-  ji: 'じ',
-  zu: 'ず',
-  ze: 'ぜ',
-  zo: 'ぞ',
-  da: 'だ',
-  di: 'ぢ',
-  du: 'づ',
-  dzu: 'づ',
-  de: 'で',
-  do: 'ど',
-  ba: 'ば',
-  bi: 'び',
-  bu: 'ぶ',
-  be: 'べ',
-  bo: 'ぼ',
-  pa: 'ぱ',
-  pi: 'ぴ',
-  pu: 'ぷ',
-  pe: 'ぺ',
-  po: 'ぽ',
+  a: 'ア',
+  i: 'イ',
+  u: 'ウ',
+  e: 'エ',
+  o: 'オ',
+  ka: 'カ',
+  ki: 'キ',
+  ku: 'ク',
+  ke: 'ケ',
+  ko: 'コ',
+  sa: 'サ',
+  si: 'シ',
+  shi: 'シ',
+  su: 'ス',
+  se: 'セ',
+  so: 'ソ',
+  ta: 'タ',
+  ti: 'チ',
+  chi: 'チ',
+  tu: 'ツ',
+  tsu: 'ツ',
+  te: 'テ',
+  to: 'ト',
+  na: 'ナ',
+  ni: 'ニ',
+  nu: 'ヌ',
+  ne: 'ネ',
+  no: 'ノ',
+  ha: 'ハ',
+  hi: 'ヒ',
+  hu: 'フ',
+  fu: 'フ',
+  he: 'ヘ',
+  ho: 'ホ',
+  ma: 'マ',
+  mi: 'ミ',
+  mu: 'ム',
+  me: 'メ',
+  mo: 'モ',
+  ya: 'ヤ',
+  yu: 'ユ',
+  yo: 'ヨ',
+  ra: 'ラ',
+  ri: 'リ',
+  ru: 'ル',
+  re: 'レ',
+  ro: 'ロ',
+  wa: 'ワ',
+  wo: 'ヲ',
+  nn: 'ン',
+  "n'": 'ン',
+  xn: 'ン',
+  ga: 'ガ',
+  gi: 'ギ',
+  gu: 'グ',
+  ge: 'ゲ',
+  go: 'ゴ',
+  za: 'ザ',
+  zi: 'ジ',
+  ji: 'ジ',
+  zu: 'ズ',
+  ze: 'ゼ',
+  zo: 'ゾ',
+  da: 'ダ',
+  di: 'ヂ',
+  du: 'ヅ',
+  dzu: 'ヅ',
+  de: 'デ',
+  do: 'ド',
+  ba: 'バ',
+  bi: 'ビ',
+  bu: 'ブ',
+  be: 'ベ',
+  bo: 'ボ',
+  pa: 'パ',
+  pi: 'ピ',
+  pu: 'プ',
+  pe: 'ペ',
+  po: 'ポ',
+  vu: 'ヴ',
+  va: 'ヴア',
+  vi: 'ヴイ',
+  ve: 'ヴエ',
+  vo: 'ヴオ',
   // 拗音（小文字は大文字正規化ルールに従い2文字へ展開、または1文字ずつ入力）
-  kya: 'きや',
-  kyu: 'きゆ',
-  kyo: 'きよ',
-  sha: 'しや',
-  sya: 'しや',
-  shu: 'しゆ',
-  syu: 'しゆ',
-  sho: 'しよ',
-  syo: 'しよ',
-  cha: 'ちや',
-  tya: 'ちや',
-  cya: 'ちや',
-  chu: 'ちゆ',
-  tyu: 'ちゆ',
-  cyu: 'ちゆ',
-  cho: 'ちよ',
-  tyo: 'ちよ',
-  cyo: 'ちよ',
-  nya: 'にや',
-  nyu: 'にゆ',
-  nyo: 'によ',
-  hya: 'ひや',
-  hyu: 'ひゆ',
-  hyo: 'ひよ',
-  mya: 'みや',
-  myu: 'みゆ',
-  myo: 'みよ',
-  rya: 'りや',
-  ryu: 'りゆ',
-  ryo: 'りよ',
-  gya: 'ぎや',
-  gyu: 'ぎゆ',
-  gyo: 'ぎよ',
-  ja: 'じや',
-  jya: 'じや',
-  zya: 'じや',
-  ju: 'じゆ',
-  jyu: 'じゆ',
-  zyu: 'じゆ',
-  jo: 'じよ',
-  jyo: 'じよ',
-  zyo: 'じよ',
-  dya: 'ぢや',
-  dyu: 'ぢゆ',
-  dyo: 'ぢよ',
-  bya: 'びや',
-  byu: 'びゆ',
-  byo: 'びよ',
-  pya: 'ぴや',
-  pyu: 'ぴゆ',
-  pyo: 'ぴよ',
+  kya: 'キヤ',
+  kyu: 'キユ',
+  kyo: 'キヨ',
+  sha: 'シヤ',
+  sya: 'シヤ',
+  shu: 'シユ',
+  syu: 'シユ',
+  sho: 'シヨ',
+  syo: 'シヨ',
+  cha: 'チヤ',
+  tya: 'チヤ',
+  cya: 'チヤ',
+  chu: 'チユ',
+  tyu: 'チユ',
+  cyu: 'チユ',
+  cho: 'チヨ',
+  tyo: 'チヨ',
+  cyo: 'チヨ',
+  nya: 'ニヤ',
+  nyu: 'ニユ',
+  nyo: 'ニヨ',
+  hya: 'ヒヤ',
+  hyu: 'ヒユ',
+  hyo: 'ヒヨ',
+  mya: 'ミヤ',
+  myu: 'ミユ',
+  myo: 'ミヨ',
+  rya: 'リヤ',
+  ryu: 'リユ',
+  ryo: 'リヨ',
+  gya: 'ギヤ',
+  gyu: 'ギユ',
+  gyo: 'ギヨ',
+  ja: 'ジヤ',
+  jya: 'ジヤ',
+  zya: 'ジヤ',
+  ju: 'ジユ',
+  jyu: 'ジユ',
+  zyu: 'ジユ',
+  jo: 'ジヨ',
+  jyo: 'ジヨ',
+  zyo: 'ジヨ',
+  dya: 'ヂヤ',
+  dyu: 'ヂユ',
+  dyo: 'ヂヨ',
+  bya: 'ビヤ',
+  byu: 'ビユ',
+  byo: 'ビヨ',
+  pya: 'ピヤ',
+  pyu: 'ピユ',
+  pyo: 'ピヨ',
+  // 外来語音（ファ・ティ等も大文字正規化ルールに従い展開）
+  fa: 'フア',
+  fi: 'フイ',
+  fe: 'フエ',
+  fo: 'フオ',
+  wi: 'ウイ',
+  we: 'ウエ',
   // 小文字直接入力（大文字へ正規化）
-  xa: 'あ',
-  la: 'あ',
-  xi: 'い',
-  li: 'い',
-  xu: 'う',
-  lu: 'う',
-  xe: 'え',
-  le: 'え',
-  xo: 'お',
-  lo: 'お',
-  xtu: 'つ',
-  xtsu: 'つ',
-  ltu: 'つ',
-  ltsu: 'つ',
-  xya: 'や',
-  lya: 'や',
-  xyu: 'ゆ',
-  lyu: 'ゆ',
-  xyo: 'よ',
-  lyo: 'よ',
-  xwa: 'わ',
-  lwa: 'わ',
+  xa: 'ア',
+  la: 'ア',
+  xi: 'イ',
+  li: 'イ',
+  xu: 'ウ',
+  lu: 'ウ',
+  xe: 'エ',
+  le: 'エ',
+  xo: 'オ',
+  lo: 'オ',
+  xtu: 'ツ',
+  xtsu: 'ツ',
+  ltu: 'ツ',
+  ltsu: 'ツ',
+  xya: 'ヤ',
+  lya: 'ヤ',
+  xyu: 'ユ',
+  lyu: 'ユ',
+  xyo: 'ヨ',
+  lyo: 'ヨ',
+  xwa: 'ワ',
+  lwa: 'ワ',
   '-': 'ー',
   'ー': 'ー',
 };
@@ -190,53 +202,54 @@ const ROMAJI_PREFIXES: Set<string> = (() => {
 })();
 
 /**
- * カタカナをひらがなに変換し、小文字（っ、ゃ、ゅ、ょ、ぁ、ぃ、ぅ、ぇ、ぉ、ゎ）を
- * 大文字（つ、や、ゆ、よ、あ、い、う、え、お、わ）に正規化する。
- * ひらがな以外の文字は除去し、先頭1文字のみを返す。
+ * ひらがなをカタカナに変換し、小文字（ッ、ャ、ュ、ョ、ァ、ィ、ゥ、ェ、ォ、ヮ、ヵ、ヶ）を
+ * 大文字（ツ、ヤ、ユ、ヨ、ア、イ、ウ、エ、オ、ワ、カ、ケ）に正規化する。
+ * カタカナ以外の文字は除去し、先頭1文字のみを返す。
+ * （既存のひらがな保存データとの互換性もこの関数で自動的に保つ）
  */
-export function normalizeHiraganaChar(input: string): string {
+export function normalizeKatakanaChar(input: string): string {
   if (!input) return '';
   const trimmed = input.trim();
   if (!trimmed) return '';
 
   const rawChar = Array.from(trimmed)[0];
 
-  // カタカナ (ァ-ヶ) を ひらがな に変換
+  // ひらがな (ぁ-ゖ) を カタカナ (ァ-ヶ) に変換
   const code = rawChar.charCodeAt(0);
-  let hira = rawChar;
-  if (code >= 0x30a1 && code <= 0x30f6) {
-    hira = String.fromCharCode(code - 0x60);
+  let kata = rawChar;
+  if (code >= 0x3041 && code <= 0x3096) {
+    kata = String.fromCharCode(code + 0x60);
   }
 
   // 小文字→大文字正規化
-  if (SMALL_TO_LARGE_MAP[hira]) {
-    hira = SMALL_TO_LARGE_MAP[hira];
+  if (SMALL_TO_LARGE_MAP[kata]) {
+    kata = SMALL_TO_LARGE_MAP[kata];
   }
 
-  // 有効なひらがな（あ〜ん、ー）か判定
-  if (/^[あ-んー]$/.test(hira)) {
-    return hira;
+  // 有効なカタカナ（ア〜ン、ヴ、ー）か判定
+  if (/^[ア-ンヴー]$/.test(kata)) {
+    return kata;
   }
 
   return '';
 }
 
 /**
- * 文字列全体を正規化されたひらがな文字列に変換する
+ * 文字列全体を正規化されたカタカナ文字列に変換する
  */
-export function normalizeHiraganaString(input: string): string {
+export function normalizeKatakanaString(input: string): string {
   if (!input) return '';
   return Array.from(input)
-    .map((ch) => normalizeHiraganaChar(ch))
+    .map((ch) => normalizeKatakanaChar(ch))
     .join('');
 }
 
 /**
- * ひらがな・カタカナ・ローマ字が混在した入力文字列を解析し、
- * 確定した正規化ひらがな文字列（converted）と、まだローマ字入力途中の未確定バッファ（pending）に分ける。
- * これにより、IMEがONでもOFF（直接ローマ字入力）でも「ka → か」が快適に入力できる。
+ * カタカナ・ひらがな・ローマ字が混在した入力文字列を解析し、
+ * 確定した正規化カタカナ文字列（converted）と、まだローマ字入力途中の未確定バッファ（pending）に分ける。
+ * これにより、IMEがONでもOFF（直接ローマ字入力）でも「ka → カ」が快適に入力できる。
  */
-export function extractHiraganaAndPendingRomaji(rawInput: string): {
+export function extractKatakanaAndPendingRomaji(rawInput: string): {
   converted: string;
   pending: string;
 } {
@@ -261,25 +274,25 @@ export function extractHiraganaAndPendingRomaji(rawInput: string): {
         return;
       }
 
-      // 促音（っ→つ）：同じ子音が2つ続いた場合（例: kka -> つ + ka）
+      // 促音（ッ→ツ）：同じ子音が2つ続いた場合（例: kka -> ツ + ka）
       if (
         romajiBuffer.length >= 2 &&
         romajiBuffer[0] === romajiBuffer[1] &&
         /^[bcdfghjklmpqrstvwxyz]$/.test(romajiBuffer[0]) &&
         romajiBuffer[0] !== 'n'
       ) {
-        converted += 'つ';
+        converted += 'ツ';
         romajiBuffer = romajiBuffer.slice(1);
         continue;
       }
 
-      // n の後に母音・y・n 以外の子音が来た場合は「ん」を確定（例: n + k -> ん + k）
+      // n の後に母音・y・n 以外の子音が来た場合は「ン」を確定（例: n + k -> ン + k）
       if (
         romajiBuffer.length >= 2 &&
         romajiBuffer[0] === 'n' &&
         !/^[aiueoyn']$/.test(romajiBuffer[1])
       ) {
-        converted += 'ん';
+        converted += 'ン';
         romajiBuffer = romajiBuffer.slice(1);
         continue;
       }
@@ -306,7 +319,7 @@ export function extractHiraganaAndPendingRomaji(rawInput: string): {
 
       // プレフィックスとして成立しない先頭1文字を破棄して次へ
       if (forceAll && romajiBuffer === 'n') {
-        converted += 'ん';
+        converted += 'ン';
         romajiBuffer = '';
         return;
       }
@@ -315,14 +328,14 @@ export function extractHiraganaAndPendingRomaji(rawInput: string): {
   }
 
   for (const ch of Array.from(normalizedInput)) {
-    const hira = normalizeHiraganaChar(ch);
-    if (hira) {
-      // ひらがな・カタカナが来たら直前のローマ字バッファをクリアして追加
+    const kata = normalizeKatakanaChar(ch);
+    if (kata) {
+      // カタカナ・ひらがなが来たら直前のローマ字バッファをクリアして追加
       if (romajiBuffer === 'n') {
-        converted += 'ん';
+        converted += 'ン';
       }
       romajiBuffer = '';
-      converted += hira;
+      converted += kata;
     } else if (/^[a-z\-']$/.test(ch)) {
       romajiBuffer += ch;
       flushBuffer(false);
@@ -364,7 +377,7 @@ export function assignCrosswordNumbers(
   const grid: CrosswordCell[][] = rawGrid.map((row) =>
     row.map((cell) => ({
       isBlack: Boolean(cell.isBlack),
-      char: cell.isBlack ? '' : normalizeHiraganaChar(cell.char),
+      char: cell.isBlack ? '' : normalizeKatakanaChar(cell.char),
       clueNumber: undefined,
     }))
   );
@@ -528,11 +541,11 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
       const cell = grid[r][c];
       if (!cell.isBlack) {
         whiteCount++;
-        const normalized = normalizeHiraganaChar(cell.char);
+        const normalized = normalizeKatakanaChar(cell.char);
         if (!normalized) {
           return {
             valid: false,
-            message: `文字が入っていない白マスがあります（${r + 1}行目・${c + 1}列目）。すべての白マスにひらがな1文字を入力するか黒マスにしてください。`,
+            message: `文字が入っていない白マスがあります（${r + 1}行目・${c + 1}列目）。すべての白マスにカタカナ1文字を入力するか黒マスにしてください。`,
           };
         }
       }
@@ -592,8 +605,8 @@ export function isCrosswordCleared(
     for (let c = 0; c < boardData.cols; c++) {
       const cell = boardData.grid[r][c];
       if (!cell.isBlack) {
-        const expected = normalizeHiraganaChar(cell.char);
-        const actual = normalizeHiraganaChar(userInputs[r]?.[c] ?? '');
+        const expected = normalizeKatakanaChar(cell.char);
+        const actual = normalizeKatakanaChar(userInputs[r]?.[c] ?? '');
         if (!expected || actual !== expected) {
           return false;
         }

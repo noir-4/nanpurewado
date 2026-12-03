@@ -5,7 +5,7 @@ import { CrosswordBoardData, CrosswordPuzzle } from '@/types/puzzle';
 import {
   assignCrosswordNumbers,
   isCrosswordCleared,
-  normalizeHiraganaChar,
+  normalizeKatakanaChar,
 } from '@/utils/crosswordLogic';
 import { SavedPlayProgress } from '@/lib/playStorage';
 
@@ -59,7 +59,11 @@ export function useCrosswordPlay({
         savedProgress.cwInputs.length === bd.rows &&
         savedProgress.cwInputs[0]?.length === bd.cols
       ) {
-        setInputs(savedProgress.cwInputs.map((row) => [...row]));
+        setInputs(
+          savedProgress.cwInputs.map((row) =>
+            row.map((ch) => normalizeKatakanaChar(ch))
+          )
+        );
         return {
           elapsedSeconds: Number(savedProgress.elapsedSeconds ?? 0),
           isCleared: Boolean(savedProgress.isCleared),
@@ -103,7 +107,7 @@ export function useCrosswordPlay({
       const bd = puzzle.boardData;
 
       const chars = Array.from(rawText)
-        .map((ch) => normalizeHiraganaChar(ch))
+        .map((ch) => normalizeKatakanaChar(ch))
         .filter(Boolean);
       if (chars.length === 0) return;
 

@@ -48,16 +48,26 @@ export interface NgCheckResult {
   matchedWord?: string;
 }
 
+function normalizeForNgCheck(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[\u30a1-\u30f6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+}
+
 /**
  * テキストまたはテキスト配列の中にNGワードが含まれているか判定する
+ * （ひらがな・カタカナの違いを吸収してチェックする）
  */
 export function checkNgWords(texts: string | string[]): NgCheckResult {
   const list = Array.isArray(texts) ? texts : [texts];
   for (const rawText of list) {
     if (!rawText) continue;
-    const normalized = rawText.toLowerCase().replace(/\s+/g, '');
+    const normalized = normalizeForNgCheck(rawText);
     for (const word of NG_WORDS) {
-      if (normalized.includes(word.toLowerCase())) {
+      if (normalized.includes(normalizeForNgCheck(word))) {
         return {
           hasNg: true,
           matchedWord: word,

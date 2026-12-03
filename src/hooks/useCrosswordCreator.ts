@@ -10,34 +10,34 @@ import {
   assignCrosswordNumbers,
   createEmptyCrosswordGrid,
   findIsolatedWhiteCells,
-  normalizeHiraganaChar,
+  normalizeKatakanaChar,
   syncCluesWithWords,
   validateCrosswordCreation,
 } from '@/utils/crosswordLogic';
 
 const SAMPLE_CROSSWORD_GRID: CrosswordCell[][] = [
   [
-    { isBlack: false, char: 'さ' },
-    { isBlack: false, char: 'そ' },
-    { isBlack: false, char: 'り' },
+    { isBlack: false, char: 'サ' },
+    { isBlack: false, char: 'ソ' },
+    { isBlack: false, char: 'リ' },
     { isBlack: true, char: '' },
   ],
   [
-    { isBlack: false, char: 'か' },
+    { isBlack: false, char: 'カ' },
     { isBlack: true, char: '' },
-    { isBlack: false, char: 'す' },
-    { isBlack: false, char: 'し' },
+    { isBlack: false, char: 'ス' },
+    { isBlack: false, char: 'シ' },
   ],
   [
-    { isBlack: false, char: 'な' },
-    { isBlack: false, char: 'つ' },
+    { isBlack: false, char: 'ナ' },
+    { isBlack: false, char: 'ツ' },
     { isBlack: true, char: '' },
-    { isBlack: false, char: 'か' },
+    { isBlack: false, char: 'カ' },
   ],
   [
     { isBlack: true, char: '' },
-    { isBlack: false, char: 'き' },
-    { isBlack: false, char: 'り' },
+    { isBlack: false, char: 'キ' },
+    { isBlack: false, char: 'リ' },
     { isBlack: true, char: '' },
   ],
 ];
@@ -135,7 +135,7 @@ export function useCrosswordCreator() {
   }, []);
 
   const setCellChar = useCallback((r: number, c: number, rawInput: string) => {
-    const normalized = normalizeHiraganaChar(rawInput);
+    const normalized = normalizeKatakanaChar(rawInput);
     setRawGrid((prev) => {
       const next = prev.map((row) => row.map((cell) => ({ ...cell })));
       next[r][c].isBlack = false;
@@ -147,7 +147,7 @@ export function useCrosswordCreator() {
   const commitChars = useCallback(
     (rawText: string) => {
       const chars = Array.from(rawText)
-        .map((ch) => normalizeHiraganaChar(ch))
+        .map((ch) => normalizeKatakanaChar(ch))
         .filter(Boolean);
       if (chars.length === 0) return;
 

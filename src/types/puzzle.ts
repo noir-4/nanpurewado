@@ -9,7 +9,7 @@ export interface SudokuBoardData {
 // クロスワード用データ
 export interface CrosswordCell {
   isBlack: boolean;       // 黒マスかどうか
-  char: string;           // 正解のひらがな1文字（大文字正規化済み、黒マスの場合は空文字）
+  char: string;           // 正解のカタカナ1文字（大文字正規化済み、黒マスの場合は空文字）
   clueNumber?: number;    // タテ・ヨコのカギ番号（該当する場合のみ1, 2, 3...）
 }
 

@@ -214,7 +214,7 @@ export function CrosswordCreator({
             </div>
           </div>
 
-          {/* 編集ツール切替：ひらがな入力 or 黒マス配置 & 進行方向 */}
+          {/* 編集ツール切替：カタカナ入力 or 黒マス配置 & 進行方向 */}
           <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-xl bg-slate-100 p-1">
               <button
@@ -373,7 +373,7 @@ export function CrosswordCreator({
               placeholder={
                 currentCellChar
                   ? `現在：「${currentCellChar}」（新しい文字を入力で上書き）`
-                  : 'ひらがな・ローマ字（例: ka → か）を入力'
+                  : 'カタカナ・ひらがな・ローマ字（例: ka → カ）を入力'
               }
               label=""
               clearButtonLabel="文字クリア"
