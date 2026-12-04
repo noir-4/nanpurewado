@@ -19,6 +19,17 @@ interface UseSudokuCreatorOptions {
   onClearError: () => void;
 }
 
+function updateCellValue(
+  grid: number[][],
+  r: number,
+  c: number,
+  value: number
+): number[][] {
+  const next = cloneSudokuBoard(grid);
+  next[r][c] = value;
+  return next;
+}
+
 export function useSudokuCreator({
   isActive,
   onClearError,
@@ -78,11 +89,14 @@ export function useSudokuCreator({
   const handleCarveCellClick = useCallback(
     (r: number, c: number) => {
       setSelected({ r, c });
-      setBoard((prev) => {
-        const next = cloneSudokuBoard(prev);
-        next[r][c] = next[r][c] === 0 ? (carveBaseSolution[r]?.[c] ?? 0) : 0;
-        return next;
-      });
+      setBoard((prev) =>
+        updateCellValue(
+          prev,
+          r,
+          c,
+          prev[r][c] === 0 ? (carveBaseSolution[r]?.[c] ?? 0) : 0
+        )
+      );
     },
     [carveBaseSolution]
   );
@@ -96,16 +110,10 @@ export function useSudokuCreator({
       const ghostVal = freeGhostBoard[r]?.[c] ?? 0;
 
       if (currentVal !== 0) {
-        const nextBoard = cloneSudokuBoard(board);
-        nextBoard[r][c] = 0;
-        const nextGhost = cloneSudokuBoard(freeGhostBoard);
-        nextGhost[r][c] = currentVal;
-        setBoard(nextBoard);
-        setFreeGhostBoard(nextGhost);
+        setBoard(updateCellValue(board, r, c, 0));
+        setFreeGhostBoard(updateCellValue(freeGhostBoard, r, c, currentVal));
       } else if (ghostVal !== 0) {
-        const nextBoard = cloneSudokuBoard(board);
-        nextBoard[r][c] = ghostVal;
-        setBoard(nextBoard);
+        setBoard(updateCellValue(board, r, c, ghostVal));
       }
     },
     [mode, selected, board, freeGhostBoard]
@@ -118,32 +126,15 @@ export function useSudokuCreator({
       const currentVal = board[r]?.[c] ?? 0;
 
       if (num === 0) {
-        const nextBoard = cloneSudokuBoard(board);
-        nextBoard[r][c] = 0;
-        const nextGhost = cloneSudokuBoard(freeGhostBoard);
-        nextGhost[r][c] = 0;
-        setBoard(nextBoard);
-        setFreeGhostBoard(nextGhost);
+        setBoard(updateCellValue(board, r, c, 0));
+        setFreeGhostBoard(updateCellValue(freeGhostBoard, r, c, 0));
         return;
       }
 
-      if (currentVal === num) {
-        // 同じ数字を再入力した場合は、その数字を控えに残したまま空白（穴あけ）にする
-        const nextBoard = cloneSudokuBoard(board);
-        nextBoard[r][c] = 0;
-        const nextGhost = cloneSudokuBoard(freeGhostBoard);
-        nextGhost[r][c] = num;
-        setBoard(nextBoard);
-        setFreeGhostBoard(nextGhost);
-        return;
-      }
-
-      const nextBoard = cloneSudokuBoard(board);
-      nextBoard[r][c] = num;
-      const nextGhost = cloneSudokuBoard(freeGhostBoard);
-      nextGhost[r][c] = num;
-      setBoard(nextBoard);
-      setFreeGhostBoard(nextGhost);
+      // 同じ数字を再入力した場合は、その数字を控えに残したまま空白（穴あけ）にする
+      const nextBoardVal = currentVal === num ? 0 : num;
+      setBoard(updateCellValue(board, r, c, nextBoardVal));
+      setFreeGhostBoard(updateCellValue(freeGhostBoard, r, c, num));
     },
     [mode, selected, board, freeGhostBoard]
   );

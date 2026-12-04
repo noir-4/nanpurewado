@@ -265,7 +265,7 @@ export function extractKatakanaAndPendingRomaji(rawInput: string): {
   let converted = '';
   let romajiBuffer = '';
 
-  function flushBuffer(forceAll: boolean) {
+  function flushBuffer() {
     while (romajiBuffer.length > 0) {
       // 完全一致チェック
       if (ROMAJI_TABLE[romajiBuffer]) {
@@ -313,16 +313,11 @@ export function extractKatakanaAndPendingRomaji(rawInput: string): {
       }
 
       // まだ途中の有効なプレフィックス（例: "k", "sh", "ch", "ts", "ky", "n"）か判定
-      if (ROMAJI_PREFIXES.has(romajiBuffer) && !forceAll) {
+      if (ROMAJI_PREFIXES.has(romajiBuffer)) {
         return;
       }
 
       // プレフィックスとして成立しない先頭1文字を破棄して次へ
-      if (forceAll && romajiBuffer === 'n') {
-        converted += 'ン';
-        romajiBuffer = '';
-        return;
-      }
       romajiBuffer = romajiBuffer.slice(1);
     }
   }
@@ -338,7 +333,7 @@ export function extractKatakanaAndPendingRomaji(rawInput: string): {
       converted += kata;
     } else if (/^[a-z\-']$/.test(ch)) {
       romajiBuffer += ch;
-      flushBuffer(false);
+      flushBuffer();
     }
   }
 
@@ -386,6 +381,27 @@ export function assignCrosswordNumbers(
   const downWords: CrosswordWordInfo[] = [];
   let currentNumber = 1;
 
+  function collectWord(
+    number: number,
+    direction: 'across' | 'down',
+    startRow: number,
+    startCol: number
+  ): CrosswordWordInfo {
+    const cells: { r: number; c: number }[] = [];
+    let answer = '';
+    const dr = direction === 'down' ? 1 : 0;
+    const dc = direction === 'across' ? 1 : 0;
+    let rr = startRow;
+    let cc = startCol;
+    while (rr < rows && cc < cols && !grid[rr][cc].isBlack) {
+      cells.push({ r: rr, c: cc });
+      answer += grid[rr][cc].char || '？';
+      rr += dr;
+      cc += dc;
+    }
+    return { number, direction, startRow, startCol, cells, answer };
+  }
+
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       if (grid[r][c].isBlack) continue;
@@ -405,41 +421,11 @@ export function assignCrosswordNumbers(
         grid[r][c].clueNumber = assignedNum;
 
         if (startsAcross) {
-          const cells: { r: number; c: number }[] = [];
-          let answer = '';
-          let cc = c;
-          while (cc < cols && !grid[r][cc].isBlack) {
-            cells.push({ r, c: cc });
-            answer += grid[r][cc].char || '？';
-            cc++;
-          }
-          acrossWords.push({
-            number: assignedNum,
-            direction: 'across',
-            startRow: r,
-            startCol: c,
-            cells,
-            answer,
-          });
+          acrossWords.push(collectWord(assignedNum, 'across', r, c));
         }
 
         if (startsDown) {
-          const cells: { r: number; c: number }[] = [];
-          let answer = '';
-          let rr = r;
-          while (rr < rows && !grid[rr][c].isBlack) {
-            cells.push({ r: rr, c });
-            answer += grid[rr][c].char || '？';
-            rr++;
-          }
-          downWords.push({
-            number: assignedNum,
-            direction: 'down',
-            startRow: r,
-            startCol: c,
-            cells,
-            answer,
-          });
+          downWords.push(collectWord(assignedNum, 'down', r, c));
         }
       }
     }

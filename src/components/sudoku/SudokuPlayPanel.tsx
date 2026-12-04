@@ -2,9 +2,8 @@
 
 import React, { useMemo } from 'react';
 import { SudokuGrid } from '@/components/sudoku/SudokuGrid';
+import { SUDOKU_DIGITS } from '@/utils/sudokuLogic';
 import { Eraser, NotebookPen, PenLine } from 'lucide-react';
-
-const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export interface SudokuPlayPanelProps {
   board: number[][];

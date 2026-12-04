@@ -27,6 +27,127 @@ import {
 
 type SortOrder = 'newest' | 'popular' | 'cleared';
 
+const SORT_OPTIONS: ReadonlyArray<{ value: SortOrder; label: string }> = [
+  { value: 'newest', label: '新着順' },
+  { value: 'popular', label: 'プレイ人数順' },
+  { value: 'cleared', label: 'クリア人数順' },
+];
+
+interface PuzzleCardProps {
+  puzzle: BasePuzzle;
+  isCleared: boolean;
+}
+
+function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
+  return (
+    <article
+      className={`group flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${
+        isCleared
+          ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-400'
+          : 'border-slate-200 bg-white hover:border-sky-300'
+      }`}
+    >
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                puzzle.type === 'sudoku'
+                  ? 'bg-sky-50 text-sky-700'
+                  : 'bg-indigo-50 text-indigo-700'
+              }`}
+            >
+              {puzzle.type === 'sudoku' ? (
+                <Grid3X3 className="h-3 w-3" />
+              ) : (
+                <Hash className="h-3 w-3" />
+              )}
+              <span>
+                {puzzle.type === 'sudoku' ? 'ナンプレ' : 'クロスワード'}
+              </span>
+            </span>
+            {isCleared && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" />
+                <span>クリア済み</span>
+              </span>
+            )}
+          </div>
+          <span className="text-[11px] font-medium text-slate-500">
+            {getPuzzleSummaryStats(puzzle).shortSpec}
+          </span>
+        </div>
+
+        <h2 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 group-hover:text-sky-700">
+          <Link href={`/play/${puzzle.id}`} className="hover:underline">
+            {puzzle.title}
+          </Link>
+        </h2>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            <User className="h-3.5 w-3.5 text-slate-400" />
+            <span>{puzzle.author}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            <time dateTime={puzzle.createdAt}>
+              {formatJapaneseDate(puzzle.createdAt)}
+            </time>
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-slate-100 pt-4">
+        <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
+          <div>
+            <div className="text-[10px] text-slate-500">プレイ人数</div>
+            <div className="mt-0.5 text-xs font-bold text-slate-800">
+              {puzzle.playCount}人
+            </div>
+          </div>
+          <div className="border-x border-slate-200/70">
+            <div className="text-[10px] text-slate-500">クリア人数</div>
+            <div className="mt-0.5 text-xs font-bold text-emerald-700">
+              {puzzle.clearCount}人
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-500">クリア率</div>
+            <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-bold text-amber-600">
+              <Trophy className="h-3 w-3" />
+              <span>{formatClearRate(puzzle.playCount, puzzle.clearCount)}</span>
+            </div>
+          </div>
+        </div>
+
+        <Link
+          href={`/play/${puzzle.id}`}
+          className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white shadow-xs transition sm:text-sm ${
+            isCleared
+              ? 'bg-emerald-600 hover:bg-emerald-700'
+              : puzzle.type === 'sudoku'
+                ? 'bg-sky-600 hover:bg-sky-700'
+                : 'bg-indigo-600 hover:bg-indigo-700'
+          }`}
+        >
+          {isCleared ? (
+            <>
+              <CheckCircle2 className="h-4 w-4" />
+              <span>クリア済み・もう一度遊ぶ</span>
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4 fill-current" />
+              <span>この問題をプレイする</span>
+            </>
+          )}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 interface HomeClientProps {
   initialPuzzles: BasePuzzle[];
   initialLoaded: boolean;
@@ -229,40 +350,26 @@ export function HomeClient({
 
             <div className="flex items-center gap-2">
               <ArrowUpDown className="h-4 w-4 shrink-0 text-slate-400" />
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-                <button
-                  type="button"
-                  onClick={() => setSortOrder('newest')}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
-                    sortOrder === 'newest'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  新着順
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortOrder('popular')}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
-                    sortOrder === 'popular'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  プレイ人数順
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortOrder('cleared')}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
-                    sortOrder === 'cleared'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  クリア人数順
-                </button>
+              <div
+                role="group"
+                aria-label="並び替え"
+                className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={sortOrder === option.value}
+                    onClick={() => setSortOrder(option.value)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
+                      sortOrder === option.value
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -301,132 +408,22 @@ export function HomeClient({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredAndSortedPuzzles.map((puzzle, index) => {
-            const isCleared = clearedIds.has(puzzle.id);
+          {filteredAndSortedPuzzles.map((puzzle, index) => (
+            <React.Fragment key={puzzle.id}>
+              <PuzzleCard puzzle={puzzle} isCleared={clearedIds.has(puzzle.id)} />
 
-            return (
-              <React.Fragment key={puzzle.id}>
-                <article
-                  className={`group flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${
-                    isCleared
-                      ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-400'
-                      : 'border-slate-200 bg-white hover:border-sky-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            puzzle.type === 'sudoku'
-                              ? 'bg-sky-50 text-sky-700'
-                              : 'bg-indigo-50 text-indigo-700'
-                          }`}
-                        >
-                          {puzzle.type === 'sudoku' ? (
-                            <Grid3X3 className="h-3 w-3" />
-                          ) : (
-                            <Hash className="h-3 w-3" />
-                          )}
-                          <span>
-                            {puzzle.type === 'sudoku' ? 'ナンプレ' : 'クロスワード'}
-                          </span>
-                        </span>
-                        {isCleared && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                            <CheckCircle2 className="h-3 w-3" />
-                            <span>クリア済み</span>
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-medium text-slate-500">
-                        {getPuzzleSummaryStats(puzzle).shortSpec}
-                      </span>
-                    </div>
-
-                    <h2 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 group-hover:text-sky-700">
-                      <Link href={`/play/${puzzle.id}`} className="hover:underline">
-                        {puzzle.title}
-                      </Link>
-                    </h2>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <User className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{puzzle.author}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                        <time dateTime={puzzle.createdAt}>
-                          {formatJapaneseDate(puzzle.createdAt)}
-                        </time>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 border-t border-slate-100 pt-4">
-                    <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
-                      <div>
-                        <div className="text-[10px] text-slate-500">プレイ人数</div>
-                        <div className="mt-0.5 text-xs font-bold text-slate-800">
-                          {puzzle.playCount}人
-                        </div>
-                      </div>
-                      <div className="border-x border-slate-200/70">
-                        <div className="text-[10px] text-slate-500">クリア人数</div>
-                        <div className="mt-0.5 text-xs font-bold text-emerald-700">
-                          {puzzle.clearCount}人
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-slate-500">クリア率</div>
-                        <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-bold text-amber-600">
-                          <Trophy className="h-3 w-3" />
-                          <span>
-                            {formatClearRate(puzzle.playCount, puzzle.clearCount)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Link
-                      href={`/play/${puzzle.id}`}
-                      className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white shadow-xs transition sm:text-sm ${
-                        isCleared
-                          ? 'bg-emerald-600 hover:bg-emerald-700'
-                          : puzzle.type === 'sudoku'
-                            ? 'bg-sky-600 hover:bg-sky-700'
-                            : 'bg-indigo-600 hover:bg-indigo-700'
-                      }`}
-                    >
-                      {isCleared ? (
-                        <>
-                          <CheckCircle2 className="h-4 w-4" />
-                          <span>クリア済み・もう一度遊ぶ</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 fill-current" />
-                          <span>この問題をプレイする</span>
-                        </>
-                      )}
-                    </Link>
-                  </div>
-                </article>
-
-                {/* インフィード広告プレースホルダー（2件目の直後、または一覧末尾に1枠以上表示） */}
-                {(index === 1 ||
-                  (filteredAndSortedPuzzles.length === 1 && index === 0)) && (
-                  <div className="flex items-stretch">
-                    <AdBanner
-                      slot="infeed"
-                      className="flex w-full flex-col justify-center"
-                    />
-                  </div>
-                )}
-              </React.Fragment>
-            );
-          })}
+              {/* インフィード広告プレースホルダー（2件目の直後、または一覧末尾に1枠以上表示） */}
+              {(index === 1 ||
+                (filteredAndSortedPuzzles.length === 1 && index === 0)) && (
+                <div className="flex items-stretch">
+                  <AdBanner
+                    slot="infeed"
+                    className="flex w-full flex-col justify-center"
+                  />
+                </div>
+              )}
+            </React.Fragment>
+          ))}
         </div>
       )}
     </div>

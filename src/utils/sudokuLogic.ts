@@ -1,3 +1,5 @@
+export const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
 export type SudokuValidationStatus =
   | 'unique'
   | 'none'
@@ -155,7 +157,7 @@ export function generateCompleteSudokuBoard(): number[][] {
     if (index === 81) return true;
     const r = Math.floor(index / 9);
     const c = index % 9;
-    const candidates = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const candidates = shuffleArray([...SUDOKU_DIGITS]);
 
     for (const num of candidates) {
       if (canPlaceNumber(board, r, c, num)) {

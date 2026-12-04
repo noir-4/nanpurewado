@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-
-const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+import { SUDOKU_DIGITS } from '@/utils/sudokuLogic';
 
 export interface SudokuGridProps {
   board: number[][];
