@@ -14,6 +14,7 @@ export interface SudokuGridProps {
   onSelectCell: (r: number, c: number) => void;
   ariaLabel?: string;
   showLegend?: boolean;
+  afterGrid?: React.ReactNode;
 }
 
 /**
@@ -33,6 +34,7 @@ export function SudokuGrid({
   onSelectCell,
   ariaLabel = 'ナンプレ盤面',
   showLegend = true,
+  afterGrid,
 }: SudokuGridProps) {
   const selectedVal = selected ? board[selected.r]?.[selected.c] ?? 0 : 0;
 
@@ -127,6 +129,8 @@ export function SudokuGrid({
           })
         )}
       </div>
+
+      {afterGrid}
 
       {showLegend && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">

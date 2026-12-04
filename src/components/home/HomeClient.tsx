@@ -25,7 +25,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-type SortOrder = 'newest' | 'popular';
+type SortOrder = 'newest' | 'popular' | 'cleared';
 
 interface HomeClientProps {
   initialPuzzles: BasePuzzle[];
@@ -108,6 +108,10 @@ export function HomeClient({
       if (sortOrder === 'popular') {
         if (b.playCount !== a.playCount) {
           return b.playCount - a.playCount;
+        }
+      } else if (sortOrder === 'cleared') {
+        if (b.clearCount !== a.clearCount) {
+          return b.clearCount - a.clearCount;
         }
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -224,12 +228,12 @@ export function HomeClient({
             </div>
 
             <div className="flex items-center gap-2">
-              <ArrowUpDown className="h-4 w-4 text-slate-400" />
+              <ArrowUpDown className="h-4 w-4 shrink-0 text-slate-400" />
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button
                   type="button"
                   onClick={() => setSortOrder('newest')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
                     sortOrder === 'newest'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-500 hover:text-slate-800'
@@ -240,13 +244,24 @@ export function HomeClient({
                 <button
                   type="button"
                   onClick={() => setSortOrder('popular')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
                     sortOrder === 'popular'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   プレイ人数順
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortOrder('cleared')}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
+                    sortOrder === 'cleared'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  クリア人数順
                 </button>
               </div>
             </div>

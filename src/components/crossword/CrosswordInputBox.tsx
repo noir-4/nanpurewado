@@ -33,6 +33,23 @@ export interface CrosswordInputBoxProps {
 }
 
 /**
+ * PC（デスクトップ幅かつ精密ポインタ環境）のときのみ入力欄へ自動フォーカスする。
+ * スマホ・タブレットでは .focus({ preventScroll: true }) でも仮想キーボード表示に伴い
+ * ブラウザが入力フォームまで強制スクロールするため、自動フォーカスを行わない。
+ */
+export function focusCrosswordInputIfDesktop(
+  input: HTMLInputElement | null
+): void {
+  if (!input || typeof window === 'undefined') return;
+  const isDesktopPointer = window.matchMedia(
+    '(min-width: 1024px) and (pointer: fine)'
+  ).matches;
+  if (isDesktopPointer) {
+    input.focus({ preventScroll: true });
+  }
+}
+
+/**
  * クロスワード用のカタカナ・ひらがな・ローマ字入力フォーム＆五十音パレット共通コンポーネント
  * - 日本語IME変換中の文字列を消去せず保持し、ひらがな入力も自動でカタカナへ正規化
  * - IMEオフ（半角英数）時の直接ローマ字変換（ka → カ、nn → ン 等）にも対応
@@ -62,15 +79,11 @@ export function CrosswordInputBox({
   return (
     <div className="w-full space-y-3">
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        {label && (
-          <label className="mb-2 block text-xs font-bold text-slate-700">
-            {label}
-          </label>
-        )}
         <div className="flex gap-2">
           <input
             ref={inputRef}
             type="text"
+            aria-label={label || '選択マスへ文字を入力'}
             value={draftText}
             onCompositionStart={() => {
               isComposingRef.current = true;
@@ -105,7 +118,7 @@ export function CrosswordInputBox({
               }
             }}
             placeholder={placeholder}
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base font-bold text-slate-900 focus:border-indigo-500 focus:outline-none lg:text-sm"
           />
           <button
             type="button"
@@ -113,12 +126,17 @@ export function CrosswordInputBox({
               onDraftTextChange('');
               onBackspaceEmpty();
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            className="inline-flex shrink-0 touch-manipulation items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
           >
             <Eraser className="h-4 w-4 text-slate-500" />
             <span>{clearButtonLabel}</span>
           </button>
         </div>
+        {label && (
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+            {label}
+          </p>
+        )}
       </div>
 
       {showKanaPalette && (
@@ -133,7 +151,7 @@ export function CrosswordInputBox({
                   key={ch}
                   type="button"
                   onClick={() => onCommitChars(ch)}
-                  className="rounded-md border border-slate-200 bg-slate-50 py-1.5 text-xs font-bold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
+                  className="touch-manipulation rounded-md border border-slate-200 bg-slate-50 py-1.5 text-xs font-bold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
                 >
                   {ch}
                 </button>
@@ -145,7 +163,7 @@ export function CrosswordInputBox({
                   key={ch}
                   type="button"
                   onClick={() => onCommitChars(ch)}
-                  className="rounded-md border border-slate-200 bg-amber-50/50 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-100"
+                  className="touch-manipulation rounded-md border border-slate-200 bg-amber-50/50 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-100"
                 >
                   {ch}
                 </button>

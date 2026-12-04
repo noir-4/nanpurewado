@@ -3,7 +3,10 @@
 import React from 'react';
 import { CrosswordCell, CrosswordClue } from '@/types/puzzle';
 import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
-import { CrosswordInputBox } from '@/components/crossword/CrosswordInputBox';
+import {
+  CrosswordInputBox,
+  focusCrosswordInputIfDesktop,
+} from '@/components/crossword/CrosswordInputBox';
 import {
   AlertCircle,
   ArrowRightLeft,
@@ -103,7 +106,7 @@ function ClueEditorList({
                   value={clueObj?.text ?? ''}
                   onChange={(e) => onUpdateClue(word.number, e.target.value)}
                   placeholder={`「${word.answer}」のヒント文を入力...`}
-                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-base text-slate-900 focus:border-indigo-500 focus:outline-none lg:text-xs"
                 />
               </div>
             );
@@ -310,7 +313,7 @@ export function CrosswordCreator({
                         onSelectCell(r, c);
                       }
                       onDraftTextChange('');
-                      inputRef.current?.focus({ preventScroll: true });
+                      focusCrosswordInputIfDesktop(inputRef.current);
                     }}
                     onDoubleClick={() => {
                       if (toolMode !== 'black') {

@@ -3,7 +3,10 @@
 import React from 'react';
 import { CrosswordBoardData, CrosswordClue } from '@/types/puzzle';
 import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
-import { CrosswordInputBox } from '@/components/crossword/CrosswordInputBox';
+import {
+  CrosswordInputBox,
+  focusCrosswordInputIfDesktop,
+} from '@/components/crossword/CrosswordInputBox';
 import { ArrowRightLeft } from 'lucide-react';
 
 interface ClueListCardProps {
@@ -109,9 +112,9 @@ export function CrosswordPlayPanel({
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 左カラム：クロスワード盤面 & 文字入力バー */}
-      <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
+      <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6 lg:col-span-7">
         {/* 現在選択中のカギ案内バナー */}
-        <div className="mb-4 w-full rounded-xl border border-indigo-100 bg-indigo-50/70 p-3">
+        <div className="mb-3 w-full rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 sm:mb-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
               {direction === 'across' ? 'ヨコのカギ優先' : 'タテのカギ優先'}
@@ -126,7 +129,7 @@ export function CrosswordPlayPanel({
             </button>
           </div>
 
-          <div className="mt-2 space-y-1 text-xs text-slate-700">
+          <div className="mt-2 h-[4.5rem] space-y-1 overflow-y-auto text-xs text-slate-700 lg:h-auto lg:min-h-[3.75rem] lg:overflow-visible">
             {activeWords.acrossWord && (
               <div
                 className={`rounded-lg px-2 py-1 ${
@@ -209,9 +212,9 @@ export function CrosswordPlayPanel({
                     } else {
                       onSelectCell(r, c);
                     }
-                    inputRef.current?.focus({ preventScroll: true });
+                    focusCrosswordInputIfDesktop(inputRef.current);
                   }}
-                  className={`relative flex aspect-square items-center justify-center border border-slate-300 transition ${bgClass}`}
+                  className={`relative flex aspect-square touch-manipulation items-center justify-center border border-slate-300 transition ${bgClass}`}
                 >
                   {cell.clueNumber !== undefined && (
                     <span className="absolute top-0.5 left-1 text-[9px] leading-none font-bold text-slate-500 sm:text-[11px]">
@@ -228,7 +231,7 @@ export function CrosswordPlayPanel({
         </div>
 
         {/* カタカナ・ひらがな・ローマ字入力フォーム & 五十音パッド */}
-        <div className="mt-5 w-full max-w-[440px]">
+        <div className="mt-3 w-full max-w-[440px] sm:mt-5">
           <CrosswordInputBox
             inputRef={inputRef}
             draftText={draftText}
@@ -250,7 +253,7 @@ export function CrosswordPlayPanel({
           onSelectClue={(wordInfo, dir) => {
             onSelectCell(wordInfo.startRow, wordInfo.startCol);
             onSelectDirection(dir);
-            inputRef.current?.focus({ preventScroll: true });
+            focusCrosswordInputIfDesktop(inputRef.current);
           }}
         />
 
@@ -263,7 +266,7 @@ export function CrosswordPlayPanel({
           onSelectClue={(wordInfo, dir) => {
             onSelectCell(wordInfo.startRow, wordInfo.startCol);
             onSelectDirection(dir);
-            inputRef.current?.focus({ preventScroll: true });
+            focusCrosswordInputIfDesktop(inputRef.current);
           }}
         />
       </div>
