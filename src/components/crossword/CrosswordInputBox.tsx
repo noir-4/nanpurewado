@@ -19,37 +19,58 @@ const ARROW_KEY_TO_DIR: Record<string, 'up' | 'down' | 'left' | 'right'> = {
   ArrowRight: 'right',
 };
 
-export interface BoardCellPosition {
-  r: number;
-  c: number;
-  rows: number;
-  cols: number;
+function preserveScrollDuring(action: () => void): void {
+  if (typeof window === 'undefined') {
+    action();
+    return;
+  }
+  const savedX = window.scrollX;
+  const savedY = window.scrollY;
+  action();
+  const restore = () => {
+    if (window.scrollX !== savedX || window.scrollY !== savedY) {
+      window.scrollTo(savedX, savedY);
+    }
+  };
+  restore();
+  window.requestAnimationFrame(restore);
 }
 
 /**
- * 盤面上の選択マスに重ねた入力要素へ座標を同期してからフォーカスする。
- * 盤面の下にある入力フォームではなく選択マス自体にフォーカスを置くことで、
- * スマホ・タブレットで仮想キーボードを表示しつつ、文字入力時の入力フォームへの強制スライドを防ぐ。
+ * 盤面上の固定アンカー入力要素へフォーカスする。
+ * フォーカス中は次のマスへ座標を追従させず、現在の可視領域の上部安全圏に静止させることで、
+ * スマホ・タブレットで仮想キーボードを開いたまま文字を入力しても画面が勝手にスクロールしないようにする。
  */
-export function focusCrosswordBoardInput(
-  input: HTMLInputElement | null,
-  cell?: BoardCellPosition | null
-): void {
-  if (!input) return;
-  if (cell && cell.rows > 0 && cell.cols > 0) {
-    input.style.left = `${(cell.c / cell.cols) * 100}%`;
-    input.style.top = `${(cell.r / cell.rows) * 100}%`;
-    input.style.width = `${(1 / cell.cols) * 100}%`;
-    input.style.height = `${(1 / cell.rows) * 100}%`;
+export function focusCrosswordBoardInput(input: HTMLInputElement | null): void {
+  if (!input || typeof window === 'undefined') return;
+
+  const vv = window.visualViewport;
+  const viewportTop = vv ? vv.offsetTop : 0;
+  const viewportHeight = vv ? vv.height : window.innerHeight;
+  const inputRect = input.getBoundingClientRect();
+  const isInSafeZone =
+    inputRect.top >= viewportTop + 20 &&
+    inputRect.bottom <= viewportTop + viewportHeight * 0.45;
+
+  if (!isInSafeZone) {
+    const parent = input.offsetParent as HTMLElement | null;
+    if (parent) {
+      const parentRect = parent.getBoundingClientRect();
+      const clampedViewportY = Math.max(
+        viewportTop + 40,
+        Math.min(parentRect.top + 20, viewportTop + viewportHeight * 0.3)
+      );
+      input.style.top = `${Math.round(clampedViewportY - parentRect.top)}px`;
+    }
   }
-  input.focus({ preventScroll: true });
+
+  preserveScrollDuring(() => {
+    input.focus({ preventScroll: true });
+  });
 }
 
 export interface CrosswordBoardOverlayInputProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
-  rows: number;
-  cols: number;
-  selected: { r: number; c: number } | null;
   draftText: string;
   onDraftTextChange: (next: string) => void;
   onCommitChars: (chars: string) => void;
@@ -60,16 +81,12 @@ export interface CrosswordBoardOverlayInputProps {
 }
 
 /**
- * 盤面グリッド（position: relative）内に配置する選択マス追従型の入力要素。
+ * 盤面グリッド（position: relative）内に配置する固定位置の入力要素。
+ * - 選択マスが変わっても自身の座標を動かさないため、文字入力時の自動スクロールを防ぐ
  * - 日本語IME変換中の文字列を保持し、ひらがな・小文字・ローマ字を自動正規化
- * - スマホ・タブレットでマスをタップした際に仮想キーボードを確実に開き、
- *   入力中もフォーカスが盤面上に留まるため下の入力欄へ画面がスライドしない
  */
 export function CrosswordBoardOverlayInput({
   inputRef,
-  rows,
-  cols,
-  selected,
   draftText,
   onDraftTextChange,
   onCommitChars,
@@ -82,14 +99,13 @@ export function CrosswordBoardOverlayInput({
 
   function processAndCommitInput(rawValue: string) {
     const { converted, pending } = extractKatakanaAndPendingRomaji(rawValue);
-    if (converted) {
-      onCommitChars(converted);
-    }
-    onDraftTextChange(pending);
+    preserveScrollDuring(() => {
+      if (converted) {
+        onCommitChars(converted);
+      }
+      onDraftTextChange(pending);
+    });
   }
-
-  const r = selected ? Math.min(Math.max(0, selected.r), Math.max(0, rows - 1)) : 0;
-  const c = selected ? Math.min(Math.max(0, selected.c), Math.max(0, cols - 1)) : 0;
 
   return (
     <input
@@ -115,7 +131,9 @@ export function CrosswordBoardOverlayInput({
       onChange={(e) => {
         const val = e.target.value;
         if (isComposingRef.current) {
-          onDraftTextChange(val);
+          preserveScrollDuring(() => {
+            onDraftTextChange(val);
+          });
           return;
         }
         processAndCommitInput(val);
@@ -127,23 +145,21 @@ export function CrosswordBoardOverlayInput({
           draftText === ''
         ) {
           e.preventDefault();
-          onBackspaceEmpty();
+          preserveScrollDuring(() => {
+            onBackspaceEmpty();
+          });
         } else if (e.key === 'Enter' && draftText === 'n') {
           e.preventDefault();
-          onCommitChars('ン');
-          onDraftTextChange('');
+          preserveScrollDuring(() => {
+            onCommitChars('ン');
+            onDraftTextChange('');
+          });
         } else if (onArrowKey && ARROW_KEY_TO_DIR[e.key]) {
           e.preventDefault();
           onArrowKey(ARROW_KEY_TO_DIR[e.key]);
         }
       }}
-      style={{
-        left: cols > 0 ? `${(c / cols) * 100}%` : '0%',
-        top: rows > 0 ? `${(r / rows) * 100}%` : '0%',
-        width: cols > 0 ? `${(1 / cols) * 100}%` : '0%',
-        height: rows > 0 ? `${(1 / rows) * 100}%` : '0%',
-      }}
-      className="pointer-events-none absolute z-0 select-text border-0 bg-transparent p-0 text-base text-transparent caret-transparent opacity-0 outline-none"
+      className="pointer-events-none absolute top-0 left-1/2 z-0 h-6 w-6 -translate-x-1/2 select-text border-0 bg-transparent p-0 text-base text-transparent caret-transparent opacity-0 outline-none"
     />
   );
 }

@@ -221,12 +221,7 @@ export function useCrosswordPlay({
           e.preventDefault();
           handleClearCell();
         } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          focusCrosswordBoardInput(inputRef.current, {
-            r: selected.r,
-            c: selected.c,
-            rows: bd.rows,
-            cols: bd.cols,
-          });
+          focusCrosswordBoardInput(inputRef.current);
         }
       }
     }

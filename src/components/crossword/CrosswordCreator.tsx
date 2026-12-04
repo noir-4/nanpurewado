@@ -315,12 +315,7 @@ export function CrosswordCreator({
                         onSelectCell(r, c);
                       }
                       onDraftTextChange('');
-                      focusCrosswordBoardInput(inputRef.current, {
-                        r,
-                        c,
-                        rows,
-                        cols,
-                      });
+                      focusCrosswordBoardInput(inputRef.current);
                     }}
                     onDoubleClick={() => {
                       if (toolMode !== 'black') {
@@ -364,9 +359,6 @@ export function CrosswordCreator({
 
             <CrosswordBoardOverlayInput
               inputRef={inputRef}
-              rows={rows}
-              cols={cols}
-              selected={selected}
               draftText={draftText}
               onDraftTextChange={onDraftTextChange}
               onCommitChars={onCommitChars}
@@ -396,14 +388,7 @@ export function CrosswordCreator({
             <CrosswordInputBox
               draftText={draftText}
               isInputFocused={isInputFocused}
-              onFocusInput={() =>
-                focusCrosswordBoardInput(inputRef.current, {
-                  r: selected.r,
-                  c: selected.c,
-                  rows,
-                  cols,
-                })
-              }
+              onFocusInput={() => focusCrosswordBoardInput(inputRef.current)}
               onDraftTextChange={onDraftTextChange}
               onCommitChars={onCommitChars}
               onBackspaceEmpty={onBackspaceEmpty}
