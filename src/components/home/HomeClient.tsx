@@ -162,23 +162,23 @@ export function HomeClient({
           <div
             role="tablist"
             aria-label="パズル種別"
-            className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5 sm:inline-grid sm:w-auto"
+            className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:inline-grid sm:w-auto sm:gap-2"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'sudoku'}
               onClick={() => setActiveTab('sudoku')}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                 activeTab === 'sudoku'
                   ? 'bg-white text-sky-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Grid3X3 className="h-4 w-4" />
+              <Grid3X3 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>ナンプレ</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
                   activeTab === 'sudoku'
                     ? 'bg-sky-100 text-sky-700'
                     : 'bg-slate-200 text-slate-600'
@@ -193,16 +193,16 @@ export function HomeClient({
               role="tab"
               aria-selected={activeTab === 'crossword'}
               onClick={() => setActiveTab('crossword')}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                 activeTab === 'crossword'
                   ? 'bg-white text-indigo-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Hash className="h-4 w-4" />
+              <Hash className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>クロスワード</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
                   activeTab === 'crossword'
                     ? 'bg-indigo-100 text-indigo-700'
                     : 'bg-slate-200 text-slate-600'
