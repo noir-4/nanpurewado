@@ -8,10 +8,13 @@ import {
   CheckCircle2,
   Eraser,
   RefreshCw,
+  RotateCcw,
   Send,
   Sparkles,
   Wand2,
 } from 'lucide-react';
+
+const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export type SudokuCreateMode = 'carve' | 'free';
 
@@ -50,8 +53,8 @@ export function SudokuCreator({
 }: SudokuCreatorProps) {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* 左カラム：9x9盤面 */}
-      <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
+      {/* 左カラム：9x9盤面（スマホ・タブレット時は自由入力モードで盤面直下に1列入力UIを表示） */}
+      <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6 lg:col-span-7">
         {/* 作成モード2タブ切り替え */}
         <div className="mb-4 grid w-full grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">
           <button
@@ -84,7 +87,7 @@ export function SudokuCreator({
         <p className="mb-3 text-center text-xs text-slate-500">
           {mode === 'carve'
             ? 'マスをタップすると「空白（穴あけ）」と「元の完成数字」が切り替わります。'
-            : 'マスを選択して、右の数字パッドまたはキーボード（1〜9）で初期配置数字を入力してください。'}
+            : 'マスを選択して、数字パッドまたはキーボード（1〜9）で初期配置数字を入力してください。'}
         </p>
 
         <SudokuGrid
@@ -95,6 +98,56 @@ export function SudokuCreator({
           onSelectCell={onCellClick}
           ariaLabel="ナンプレ作成盤面"
           showLegend={true}
+          afterGrid={
+            mode === 'free' ? (
+              <div className="mt-3 w-full max-w-[432px] space-y-2 lg:hidden">
+                {/* ツール列（消しゴム & 全マスリセット） */}
+                <div
+                  role="toolbar"
+                  aria-label="入力ツール"
+                  className="flex items-center gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onFreeInput(0)}
+                    aria-label="消しゴム（選択マスを空白にする）"
+                    title="選択マスを空白にする"
+                    className="flex h-11 flex-1 touch-manipulation items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+                  >
+                    <Eraser className="h-5 w-5" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onResetFreeBoard}
+                    className="inline-flex h-11 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>全マスリセット</span>
+                  </button>
+                </div>
+
+                {/* 数字パッド 1〜9（横一列） */}
+                <div
+                  role="group"
+                  aria-label="数字入力パッド"
+                  className="grid grid-cols-9 gap-1 sm:gap-1.5"
+                >
+                  {SUDOKU_DIGITS.map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => onFreeInput(num)}
+                      aria-label={`${num}を入力`}
+                      className="flex touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-lg leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 sm:rounded-xl sm:py-3 sm:text-xl"
+                    >
+                      {num}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : undefined
+          }
         />
       </div>
 
@@ -156,7 +209,7 @@ export function SudokuCreator({
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="hidden space-y-3 lg:block">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900">
                   数字入力パッド（白紙から自由入力）
@@ -171,7 +224,7 @@ export function SudokuCreator({
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                {SUDOKU_DIGITS.map((n) => (
                   <button
                     key={n}
                     type="button"
