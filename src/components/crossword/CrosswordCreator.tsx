@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { CrosswordCell, CrosswordClue } from '@/types/puzzle';
 import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
 import {
+  CrosswordBoardOverlayInput,
   CrosswordInputBox,
-  focusCrosswordInputIfDesktop,
+  focusCrosswordBoardInput,
 } from '@/components/crossword/CrosswordInputBox';
 import {
   AlertCircle,
@@ -178,6 +179,7 @@ export function CrosswordCreator({
   onUpdateDownClue,
   onPublish,
 }: CrosswordCreatorProps) {
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const currentCellChar = rawGrid[selected.r]?.[selected.c]?.char ?? '';
 
   return (
@@ -269,7 +271,7 @@ export function CrosswordCreator({
 
           {/* クロスワード盤面グリッド */}
           <div
-            className="grid w-full max-w-[460px] border-2 border-slate-800 bg-slate-800 select-none"
+            className="relative grid w-full max-w-[460px] border-2 border-slate-800 bg-slate-800 select-none"
             style={{
               gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
             }}
@@ -313,13 +315,19 @@ export function CrosswordCreator({
                         onSelectCell(r, c);
                       }
                       onDraftTextChange('');
-                      focusCrosswordInputIfDesktop(inputRef.current);
+                      focusCrosswordBoardInput(inputRef.current, {
+                        r,
+                        c,
+                        rows,
+                        cols,
+                      });
                     }}
                     onDoubleClick={() => {
                       if (toolMode !== 'black') {
                         onSelectCell(r, c);
                         onDraftTextChange('');
                         onToggleBlack(r, c);
+                        inputRef.current?.blur();
                       }
                     }}
                     title={
@@ -327,7 +335,7 @@ export function CrosswordCreator({
                         ? '孤立した白マスです（2マス以上つなげるか黒マスにしてください）'
                         : 'クリックで文字入力 / ダブルクリックで黒マスにする'
                     }
-                    className={`relative flex aspect-square items-center justify-center border border-slate-300 transition ${
+                    className={`relative flex aspect-square touch-manipulation items-center justify-center border border-slate-300 transition ${
                       isSelected
                         ? 'bg-indigo-100 ring-2 ring-indigo-600 z-10'
                         : isIsolated
@@ -341,12 +349,31 @@ export function CrosswordCreator({
                       </span>
                     )}
                     <span className="mt-1 text-base font-bold text-slate-900 sm:text-xl">
-                      {cell.char}
+                      {isSelected && draftText ? (
+                        <span className="text-indigo-700 underline decoration-dotted">
+                          {draftText.slice(-1)}
+                        </span>
+                      ) : (
+                        cell.char
+                      )}
                     </span>
                   </button>
                 );
               })
             )}
+
+            <CrosswordBoardOverlayInput
+              inputRef={inputRef}
+              rows={rows}
+              cols={cols}
+              selected={selected}
+              draftText={draftText}
+              onDraftTextChange={onDraftTextChange}
+              onCommitChars={onCommitChars}
+              onBackspaceEmpty={onBackspaceEmpty}
+              onArrowKey={onArrowKey}
+              onFocusChange={setIsInputFocused}
+            />
           </div>
 
           {/* 選択マスの編集バー */}
@@ -367,16 +394,23 @@ export function CrosswordCreator({
             </div>
 
             <CrosswordInputBox
-              inputRef={inputRef}
               draftText={draftText}
+              isInputFocused={isInputFocused}
+              onFocusInput={() =>
+                focusCrosswordBoardInput(inputRef.current, {
+                  r: selected.r,
+                  c: selected.c,
+                  rows,
+                  cols,
+                })
+              }
               onDraftTextChange={onDraftTextChange}
               onCommitChars={onCommitChars}
               onBackspaceEmpty={onBackspaceEmpty}
-              onArrowKey={onArrowKey}
               placeholder={
                 currentCellChar
                   ? `現在：「${currentCellChar}」（新しい文字を入力で上書き）`
-                  : 'カタカナ・ひらがな・ローマ字（例: ka → カ）を入力'
+                  : 'マスまたはここをタップして入力（例: ka → カ）'
               }
               label=""
               clearButtonLabel="文字クリア"

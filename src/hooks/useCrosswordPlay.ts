@@ -8,7 +8,7 @@ import {
   normalizeKatakanaChar,
 } from '@/utils/crosswordLogic';
 import { SavedPlayProgress } from '@/lib/playStorage';
-import { focusCrosswordInputIfDesktop } from '@/components/crossword/CrosswordInputBox';
+import { focusCrosswordBoardInput } from '@/components/crossword/CrosswordInputBox';
 
 function createEmptyInputs(rows: number, cols: number): string[][] {
   return Array.from({ length: rows }, () => Array(cols).fill(''));
@@ -221,7 +221,12 @@ export function useCrosswordPlay({
           e.preventDefault();
           handleClearCell();
         } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          focusCrosswordInputIfDesktop(inputRef.current);
+          focusCrosswordBoardInput(inputRef.current, {
+            r: selected.r,
+            c: selected.c,
+            rows: bd.rows,
+            cols: bd.cols,
+          });
         }
       }
     }

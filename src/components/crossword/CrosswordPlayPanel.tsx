@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { CrosswordBoardData, CrosswordClue } from '@/types/puzzle';
 import { AutoNumberResult, CrosswordWordInfo } from '@/utils/crosswordLogic';
 import {
+  CrosswordBoardOverlayInput,
   CrosswordInputBox,
-  focusCrosswordInputIfDesktop,
+  focusCrosswordBoardInput,
 } from '@/components/crossword/CrosswordInputBox';
 import { ArrowRightLeft } from 'lucide-react';
 
@@ -104,6 +105,8 @@ export function CrosswordPlayPanel({
   onCommitChars,
   onClearCell,
 }: CrosswordPlayPanelProps) {
+  const [isInputFocused, setIsInputFocused] = useState(false);
+
   const activeWord =
     direction === 'across'
       ? activeWords.acrossWord ?? activeWords.downWord
@@ -172,7 +175,7 @@ export function CrosswordPlayPanel({
 
         {/* 盤面グリッド */}
         <div
-          className="grid w-full max-w-[440px] border-2 border-slate-800 bg-slate-800 select-none"
+          className="relative grid w-full max-w-[440px] border-2 border-slate-800 bg-slate-800 select-none"
           style={{
             gridTemplateColumns: `repeat(${boardData.cols}, minmax(0, 1fr))`,
           }}
@@ -212,7 +215,12 @@ export function CrosswordPlayPanel({
                     } else {
                       onSelectCell(r, c);
                     }
-                    focusCrosswordInputIfDesktop(inputRef.current);
+                    focusCrosswordBoardInput(inputRef.current, {
+                      r,
+                      c,
+                      rows: boardData.rows,
+                      cols: boardData.cols,
+                    });
                   }}
                   className={`relative flex aspect-square touch-manipulation items-center justify-center border border-slate-300 transition ${bgClass}`}
                 >
@@ -222,19 +230,50 @@ export function CrosswordPlayPanel({
                     </span>
                   )}
                   <span className="mt-1 text-base font-bold text-slate-900 sm:text-xl">
-                    {userChar}
+                    {isSelected && draftText ? (
+                      <span className="text-indigo-700 underline decoration-dotted">
+                        {draftText.slice(-1)}
+                      </span>
+                    ) : (
+                      userChar
+                    )}
                   </span>
                 </button>
               );
             })
           )}
+
+          <CrosswordBoardOverlayInput
+            inputRef={inputRef}
+            rows={boardData.rows}
+            cols={boardData.cols}
+            selected={selected}
+            draftText={draftText}
+            onDraftTextChange={onDraftTextChange}
+            onCommitChars={onCommitChars}
+            onBackspaceEmpty={onClearCell}
+            onFocusChange={setIsInputFocused}
+          />
         </div>
 
-        {/* カタカナ・ひらがな・ローマ字入力フォーム & 五十音パッド */}
+        {/* カタカナ・ひらがな・ローマ字入力バー & 五十音パッド */}
         <div className="mt-3 w-full max-w-[440px] sm:mt-5">
           <CrosswordInputBox
-            inputRef={inputRef}
             draftText={draftText}
+            isInputFocused={isInputFocused}
+            onFocusInput={() =>
+              focusCrosswordBoardInput(
+                inputRef.current,
+                selected
+                  ? {
+                      r: selected.r,
+                      c: selected.c,
+                      rows: boardData.rows,
+                      cols: boardData.cols,
+                    }
+                  : null
+              )
+            }
             onDraftTextChange={onDraftTextChange}
             onCommitChars={onCommitChars}
             onBackspaceEmpty={onClearCell}
@@ -253,7 +292,12 @@ export function CrosswordPlayPanel({
           onSelectClue={(wordInfo, dir) => {
             onSelectCell(wordInfo.startRow, wordInfo.startCol);
             onSelectDirection(dir);
-            focusCrosswordInputIfDesktop(inputRef.current);
+            focusCrosswordBoardInput(inputRef.current, {
+              r: wordInfo.startRow,
+              c: wordInfo.startCol,
+              rows: boardData.rows,
+              cols: boardData.cols,
+            });
           }}
         />
 
@@ -266,7 +310,12 @@ export function CrosswordPlayPanel({
           onSelectClue={(wordInfo, dir) => {
             onSelectCell(wordInfo.startRow, wordInfo.startCol);
             onSelectDirection(dir);
-            focusCrosswordInputIfDesktop(inputRef.current);
+            focusCrosswordBoardInput(inputRef.current, {
+              r: wordInfo.startRow,
+              c: wordInfo.startCol,
+              rows: boardData.rows,
+              cols: boardData.cols,
+            });
           }}
         />
       </div>
