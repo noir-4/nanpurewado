@@ -7,50 +7,64 @@ import {
   AlertCircle,
   CheckCircle2,
   Eraser,
+  PenLine,
   RefreshCw,
   RotateCcw,
   Send,
   Sparkles,
+  SquareDashed,
   Wand2,
 } from 'lucide-react';
 
 const SUDOKU_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export type SudokuCreateMode = 'carve' | 'free';
+export type SudokuFreeSubMode = 'input' | 'hole';
 
 export interface SudokuCreatorProps {
   mode: SudokuCreateMode;
+  freeSubMode: SudokuFreeSubMode;
   board: number[][];
   carveBaseSolution: number[][];
+  freeGhostBoard: number[][];
   duplicates: boolean[][];
   validation: SudokuValidationResult;
   selected: { r: number; c: number };
   submitError: string | null;
   isSubmitting: boolean;
   onSwitchMode: (mode: SudokuCreateMode) => void;
+  onSetFreeSubMode: (subMode: SudokuFreeSubMode) => void;
   onCellClick: (r: number, c: number) => void;
   onRegenerateCarveBase: (withAutoHoles: boolean) => void;
   onFreeInput: (num: number) => void;
+  onToggleFreeHole: () => void;
   onResetFreeBoard: () => void;
   onPublish: (e: React.FormEvent) => void;
 }
 
 export function SudokuCreator({
   mode,
+  freeSubMode,
   board,
   carveBaseSolution,
+  freeGhostBoard,
   duplicates,
   validation,
   selected,
   submitError,
   isSubmitting,
   onSwitchMode,
+  onSetFreeSubMode,
   onCellClick,
   onRegenerateCarveBase,
   onFreeInput,
+  onToggleFreeHole,
   onResetFreeBoard,
   onPublish,
 }: SudokuCreatorProps) {
+  const selectedVal = board[selected.r]?.[selected.c] ?? 0;
+  const selectedGhostVal = freeGhostBoard[selected.r]?.[selected.c] ?? 0;
+  const canToggleSelectedHole = selectedVal !== 0 || selectedGhostVal !== 0;
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 左カラム：9x9盤面（スマホ・タブレット時は自由入力モードで盤面直下に1列入力UIを表示） */}
@@ -87,12 +101,14 @@ export function SudokuCreator({
         <p className="mb-3 text-center text-xs text-slate-500">
           {mode === 'carve'
             ? 'マスをタップすると「空白（穴あけ）」と「元の完成数字」が切り替わります。'
-            : 'マスを選択して、数字パッドまたはキーボード（1〜9）で初期配置数字を入力してください。'}
+            : freeSubMode === 'hole'
+              ? '数字を入れたマスをタップすると、元の数字を薄く残したまま「空白（穴あけ）」と「元の数字」が切り替わります。'
+              : 'マスを選択して数字（1〜9）を入力してください。「空白化」モードまたは同じ数字の再入力で、元の数字を残したまま空白にできます。'}
         </p>
 
         <SudokuGrid
           board={board}
-          ghostBoard={mode === 'carve' ? carveBaseSolution : undefined}
+          ghostBoard={mode === 'carve' ? carveBaseSolution : freeGhostBoard}
           duplicates={duplicates}
           selected={selected}
           onSelectCell={onCellClick}
@@ -101,29 +117,56 @@ export function SudokuCreator({
           afterGrid={
             mode === 'free' ? (
               <div className="mt-3 w-full max-w-[432px] space-y-2 lg:hidden">
-                {/* ツール列（消しゴム & 全マスリセット） */}
+                {/* ツール列（数字入力 / 空白化・穴あけ / 消去） */}
                 <div
                   role="toolbar"
                   aria-label="入力ツール"
-                  className="flex items-center gap-2"
+                  className="grid grid-cols-3 gap-2"
                 >
                   <button
                     type="button"
-                    onClick={() => onFreeInput(0)}
-                    aria-label="消しゴム（選択マスを空白にする）"
-                    title="選択マスを空白にする"
-                    className="flex h-11 flex-1 touch-manipulation items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+                    onClick={() => onSetFreeSubMode('input')}
+                    aria-label="数字入力モード"
+                    aria-pressed={freeSubMode === 'input'}
+                    title="数字入力モード"
+                    className={`flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                      freeSubMode === 'input'
+                        ? 'border-sky-600 bg-sky-600 text-white shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
                   >
-                    <Eraser className="h-5 w-5" aria-hidden="true" />
+                    <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>入力</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={onResetFreeBoard}
-                    className="inline-flex h-11 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95"
+                    onClick={() => onSetFreeSubMode('hole')}
+                    aria-label="入れた数字をそのまま空白にするモード（タップで穴あけ切替）"
+                    aria-pressed={freeSubMode === 'hole'}
+                    title="タップで空白（穴あけ）切替"
+                    className={`flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                      freeSubMode === 'hole'
+                        ? 'border-amber-500 bg-amber-500 text-white shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
                   >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    <span>全マスリセット</span>
+                    <SquareDashed
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>空白化</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onFreeInput(0)}
+                    aria-label="消しゴム（選択マスの数字を完全に消去）"
+                    title="選択マスの数字を完全に消去"
+                    className="flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+                  >
+                    <Eraser className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>消去</span>
                   </button>
                 </div>
 
@@ -144,6 +187,17 @@ export function SudokuCreator({
                       {num}
                     </button>
                   ))}
+                </div>
+
+                <div className="flex justify-end pt-0.5">
+                  <button
+                    type="button"
+                    onClick={onResetFreeBoard}
+                    className="inline-flex touch-manipulation items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>全マスリセット</span>
+                  </button>
                 </div>
               </div>
             ) : undefined
@@ -212,7 +266,7 @@ export function SudokuCreator({
             <div className="hidden space-y-3 lg:block">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900">
-                  数字入力パッド（白紙から自由入力）
+                  自由入力ツール（入力・空白化）
                 </h2>
                 <button
                   type="button"
@@ -222,6 +276,39 @@ export function SudokuCreator({
                   全マスリセット
                 </button>
               </div>
+
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => onSetFreeSubMode('input')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    freeSubMode === 'input'
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <PenLine className="h-3.5 w-3.5" />
+                  <span>数字を入力</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetFreeSubMode('hole')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    freeSubMode === 'hole'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <SquareDashed className="h-3.5 w-3.5" />
+                  <span>タップで空白化</span>
+                </button>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-500">
+                {freeSubMode === 'hole'
+                  ? '数字を入れたマスをクリックすると、元の数字を薄く残したまま空白（穴）と表示を切り替えられます。'
+                  : '数字を入力したあと、同じ数字を再入力するか「空白化」すると元の数字を残したまま空白にできます。'}
+              </p>
 
               <div className="grid grid-cols-3 gap-2">
                 {SUDOKU_DIGITS.map((n) => (
@@ -238,11 +325,31 @@ export function SudokuCreator({
 
               <button
                 type="button"
+                disabled={!canToggleSelectedHole}
+                onClick={onToggleFreeHole}
+                className={`flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
+                  canToggleSelectedHole
+                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400'
+                }`}
+              >
+                <SquareDashed className="h-4 w-4" />
+                <span>
+                  {selectedVal !== 0
+                    ? `選択マス（${selectedVal}）を数字のまま空白にする`
+                    : selectedGhostVal !== 0
+                      ? `選択マスを元の数字（${selectedGhostVal}）に戻す`
+                      : '選択マスを数字のまま空白にする'}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => onFreeInput(0)}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
               >
                 <Eraser className="h-4 w-4" />
-                <span>選択マスを空白（0）にする</span>
+                <span>選択マスを完全に消去（控えも消す）</span>
               </button>
             </div>
           )}

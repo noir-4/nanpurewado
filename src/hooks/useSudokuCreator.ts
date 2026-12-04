@@ -9,7 +9,10 @@ import {
   generateCompleteSudokuBoard,
   validateUniqueSudoku,
 } from '@/utils/sudokuLogic';
-import { SudokuCreateMode } from '@/components/sudoku/SudokuCreator';
+import {
+  SudokuCreateMode,
+  SudokuFreeSubMode,
+} from '@/components/sudoku/SudokuCreator';
 
 interface UseSudokuCreatorOptions {
   isActive: boolean;
@@ -21,7 +24,11 @@ export function useSudokuCreator({
   onClearError,
 }: UseSudokuCreatorOptions) {
   const [mode, setMode] = useState<SudokuCreateMode>('carve');
+  const [freeSubMode, setFreeSubMode] = useState<SudokuFreeSubMode>('input');
   const [carveBaseSolution, setCarveBaseSolution] = useState<number[][]>(() =>
+    createEmptySudokuBoard()
+  );
+  const [freeGhostBoard, setFreeGhostBoard] = useState<number[][]>(() =>
     createEmptySudokuBoard()
   );
   const [board, setBoard] = useState<number[][]>(() =>
@@ -47,6 +54,8 @@ export function useSudokuCreator({
         setCarveBaseSolution(complete);
         setBoard(carveUniqueHoles(complete, 36));
       } else {
+        setFreeSubMode('input');
+        setFreeGhostBoard(createEmptySudokuBoard());
         setBoard(createEmptySudokuBoard());
       }
     },
@@ -78,17 +87,65 @@ export function useSudokuCreator({
     [carveBaseSolution]
   );
 
+  const toggleFreeHole = useCallback(
+    (targetR?: number, targetC?: number) => {
+      if (mode !== 'free') return;
+      const r = targetR ?? selected.r;
+      const c = targetC ?? selected.c;
+      const currentVal = board[r]?.[c] ?? 0;
+      const ghostVal = freeGhostBoard[r]?.[c] ?? 0;
+
+      if (currentVal !== 0) {
+        const nextBoard = cloneSudokuBoard(board);
+        nextBoard[r][c] = 0;
+        const nextGhost = cloneSudokuBoard(freeGhostBoard);
+        nextGhost[r][c] = currentVal;
+        setBoard(nextBoard);
+        setFreeGhostBoard(nextGhost);
+      } else if (ghostVal !== 0) {
+        const nextBoard = cloneSudokuBoard(board);
+        nextBoard[r][c] = ghostVal;
+        setBoard(nextBoard);
+      }
+    },
+    [mode, selected, board, freeGhostBoard]
+  );
+
   const handleFreeInput = useCallback(
     (num: number) => {
       if (mode !== 'free') return;
       const { r, c } = selected;
-      setBoard((prev) => {
-        const next = cloneSudokuBoard(prev);
-        next[r][c] = num === 0 ? 0 : next[r][c] === num ? 0 : num;
-        return next;
-      });
+      const currentVal = board[r]?.[c] ?? 0;
+
+      if (num === 0) {
+        const nextBoard = cloneSudokuBoard(board);
+        nextBoard[r][c] = 0;
+        const nextGhost = cloneSudokuBoard(freeGhostBoard);
+        nextGhost[r][c] = 0;
+        setBoard(nextBoard);
+        setFreeGhostBoard(nextGhost);
+        return;
+      }
+
+      if (currentVal === num) {
+        // 同じ数字を再入力した場合は、その数字を控えに残したまま空白（穴あけ）にする
+        const nextBoard = cloneSudokuBoard(board);
+        nextBoard[r][c] = 0;
+        const nextGhost = cloneSudokuBoard(freeGhostBoard);
+        nextGhost[r][c] = num;
+        setBoard(nextBoard);
+        setFreeGhostBoard(nextGhost);
+        return;
+      }
+
+      const nextBoard = cloneSudokuBoard(board);
+      nextBoard[r][c] = num;
+      const nextGhost = cloneSudokuBoard(freeGhostBoard);
+      nextGhost[r][c] = num;
+      setBoard(nextBoard);
+      setFreeGhostBoard(nextGhost);
     },
-    [mode, selected]
+    [mode, selected, board, freeGhostBoard]
   );
 
   const handleCellClick = useCallback(
@@ -97,13 +154,18 @@ export function useSudokuCreator({
         handleCarveCellClick(r, c);
       } else {
         setSelected({ r, c });
+        if (freeSubMode === 'hole') {
+          toggleFreeHole(r, c);
+        }
       }
     },
-    [mode, handleCarveCellClick]
+    [mode, freeSubMode, handleCarveCellClick, toggleFreeHole]
   );
 
   const resetFreeBoard = useCallback(() => {
+    setFreeSubMode('input');
     setBoard(createEmptySudokuBoard());
+    setFreeGhostBoard(createEmptySudokuBoard());
   }, []);
 
   useEffect(() => {
@@ -137,6 +199,9 @@ export function useSudokuCreator({
         ) {
           e.preventDefault();
           handleFreeInput(0);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggleFreeHole();
         }
       } else if (mode === 'carve') {
         if (
@@ -153,19 +218,23 @@ export function useSudokuCreator({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActive, selected, mode, handleFreeInput, handleCarveCellClick]);
+  }, [isActive, selected, mode, handleFreeInput, toggleFreeHole, handleCarveCellClick]);
 
   return {
     mode,
+    freeSubMode,
     board,
     carveBaseSolution,
+    freeGhostBoard,
     duplicates,
     validation,
     selected,
+    setFreeSubMode,
     switchMode,
     regenerateCarveBase,
     handleCellClick,
     handleFreeInput,
+    toggleFreeHole,
     resetFreeBoard,
   };
 }

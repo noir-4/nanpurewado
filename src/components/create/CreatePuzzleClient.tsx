@@ -237,17 +237,21 @@ export function CreatePuzzleClient() {
       {puzzleType === 'sudoku' && (
         <SudokuCreator
           mode={sudoku.mode}
+          freeSubMode={sudoku.freeSubMode}
           board={sudoku.board}
           carveBaseSolution={sudoku.carveBaseSolution}
+          freeGhostBoard={sudoku.freeGhostBoard}
           duplicates={sudoku.duplicates}
           validation={sudoku.validation}
           selected={sudoku.selected}
           submitError={submitError}
           isSubmitting={isSubmitting}
           onSwitchMode={sudoku.switchMode}
+          onSetFreeSubMode={sudoku.setFreeSubMode}
           onCellClick={sudoku.handleCellClick}
           onRegenerateCarveBase={sudoku.regenerateCarveBase}
           onFreeInput={sudoku.handleFreeInput}
+          onToggleFreeHole={sudoku.toggleFreeHole}
           onResetFreeBoard={sudoku.resetFreeBoard}
           onPublish={handlePublish}
         />

@@ -122,7 +122,9 @@ export function SudokuGrid({
                     ))}
                   </div>
                 ) : ghostVal !== 0 ? (
-                  <span className="text-[10px] text-slate-300">{ghostVal}</span>
+                  <span className="text-[11px] font-medium text-slate-400/80 sm:text-xs">
+                    {ghostVal}
+                  </span>
                 ) : null}
               </button>
             );
