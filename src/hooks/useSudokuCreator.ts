@@ -90,8 +90,8 @@ export function useSudokuCreator({
   const toggleFreeHole = useCallback(
     (targetR?: number, targetC?: number) => {
       if (mode !== 'free') return;
-      const r = targetR ?? selected.r;
-      const c = targetC ?? selected.c;
+      const r = typeof targetR === 'number' ? targetR : selected.r;
+      const c = typeof targetC === 'number' ? targetC : selected.c;
       const currentVal = board[r]?.[c] ?? 0;
       const ghostVal = freeGhostBoard[r]?.[c] ?? 0;
 

@@ -326,7 +326,7 @@ export function SudokuCreator({
               <button
                 type="button"
                 disabled={!canToggleSelectedHole}
-                onClick={onToggleFreeHole}
+                onClick={() => onToggleFreeHole()}
                 className={`flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
                   canToggleSelectedHole
                     ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
