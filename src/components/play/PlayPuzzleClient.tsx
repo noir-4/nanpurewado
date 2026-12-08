@@ -16,7 +16,6 @@ import {
   getFirebaseFriendlyError,
 } from '@/lib/formatters';
 import {
-  clearPlayProgress,
   loadPlayProgress,
   playTrackingFlags,
   savePlayProgress,
@@ -321,8 +320,6 @@ export function PlayPuzzleClient({
 
   function handleResetPuzzle() {
     if (!puzzle) return;
-    clearPlayProgress(puzzle.id);
-    setElapsedSeconds(0);
     setIsCleared(false);
     if (isSudokuPuzzle(puzzle)) {
       resetSudoku(puzzle.boardData);
