@@ -235,16 +235,6 @@ export function normalizeKatakanaChar(input: string): string {
 }
 
 /**
- * 文字列全体を正規化されたカタカナ文字列に変換する
- */
-export function normalizeKatakanaString(input: string): string {
-  if (!input) return '';
-  return Array.from(input)
-    .map((ch) => normalizeKatakanaChar(ch))
-    .join('');
-}
-
-/**
  * カタカナ・ひらがな・ローマ字が混在した入力文字列を解析し、
  * 確定した正規化カタカナ文字列（converted）と、まだローマ字入力途中の未確定バッファ（pending）に分ける。
  * これにより、IMEがONでもOFF（直接ローマ字入力）でも「ka → カ」が快適に入力できる。

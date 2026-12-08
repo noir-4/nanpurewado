@@ -185,6 +185,18 @@ async function fetchPuzzlesByType(type: PuzzleType): Promise<BasePuzzle[]> {
   return list;
 }
 
+async function fetchPuzzleDoc(
+  ctx: FirestoreContext,
+  type: PuzzleType,
+  id: string
+): Promise<BasePuzzle | null> {
+  const { doc, getDoc } = ctx.firestore;
+  const snap = await getDoc(doc(ctx.db, getCollectionName(type), id));
+  if (!snap.exists()) return null;
+  const data = snap.data() as SerializedPuzzle;
+  return deserializePuzzle({ ...data, id: snap.id, type });
+}
+
 /**
  * パズルデータアクセス層（Cloud Firestore 本番専用）
  * ナンプレは sudoku_puzzles、クロスワードは crossword_puzzles に保存する
@@ -214,34 +226,18 @@ export const puzzleRepository = {
     id: string,
     type?: PuzzleType
   ): Promise<BasePuzzle | null> {
-    const { db, firestore } = await getFirestoreContext();
-    const { doc, getDoc } = firestore;
+    const ctx = await getFirestoreContext();
 
     if (type) {
-      const snap = await getDoc(doc(db, getCollectionName(type), id));
-      if (!snap.exists()) return null;
-      const data = snap.data() as SerializedPuzzle;
-      return deserializePuzzle({ ...data, id: snap.id, type });
+      return fetchPuzzleDoc(ctx, type, id);
     }
 
-    const [sudokuSnap, crosswordSnap] = await Promise.all([
-      getDoc(doc(db, PUZZLE_COLLECTIONS.sudoku, id)),
-      getDoc(doc(db, PUZZLE_COLLECTIONS.crossword, id)),
+    const [sudoku, crossword] = await Promise.all([
+      fetchPuzzleDoc(ctx, 'sudoku', id),
+      fetchPuzzleDoc(ctx, 'crossword', id),
     ]);
 
-    if (sudokuSnap.exists()) {
-      const data = sudokuSnap.data() as SerializedPuzzle;
-      return deserializePuzzle({ ...data, id: sudokuSnap.id, type: 'sudoku' });
-    }
-    if (crosswordSnap.exists()) {
-      const data = crosswordSnap.data() as SerializedPuzzle;
-      return deserializePuzzle({
-        ...data,
-        id: crosswordSnap.id,
-        type: 'crossword',
-      });
-    }
-    return null;
+    return sudoku ?? crossword;
   },
 
   /**

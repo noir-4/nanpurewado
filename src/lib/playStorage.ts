@@ -1,4 +1,4 @@
-import { PuzzleType } from '@/types/puzzle';
+import { PuzzleListItem, PuzzleType } from '@/types/puzzle';
 
 export interface SavedPlayProgress {
   type: PuzzleType;
@@ -13,6 +13,7 @@ const PROGRESS_KEY_PREFIX = 'nanpurewado_progress_';
 const PLAYED_KEY_PREFIX = 'nanpurewado_played_';
 const CLEARED_KEY_PREFIX = 'nanpurewado_cleared_';
 const REPORTED_KEY_PREFIX = 'nanpurewado_reported_';
+const PUZZLE_LIST_CACHE_KEY = 'nanpurewado_puzzle_list_cache_v1';
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined';
@@ -44,12 +45,24 @@ export function savePlayProgress(
   }
 }
 
-export function clearPlayProgress(puzzleId: string): void {
+export function loadCachedPuzzleList(): PuzzleListItem[] {
+  if (!isBrowser()) return [];
+  try {
+    const raw = window.localStorage.getItem(PUZZLE_LIST_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as PuzzleListItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedPuzzleList(items: PuzzleListItem[]): void {
   if (!isBrowser()) return;
   try {
-    window.localStorage.removeItem(`${PROGRESS_KEY_PREFIX}${puzzleId}`);
+    window.localStorage.setItem(PUZZLE_LIST_CACHE_KEY, JSON.stringify(items));
   } catch {
-    // ignore storage errors
+    // ignore storage quota errors
   }
 }
 
@@ -125,7 +138,7 @@ export const playTrackingFlags = {
  * 指定パズルがこのブラウザでクリア済みかどうかを判定する。
  * クリア済みフラグまたは保存済み進捗データの isCleared を参照する。
  */
-export function isPuzzleClearedLocally(puzzleId: string): boolean {
+function isPuzzleClearedLocally(puzzleId: string): boolean {
   if (!isBrowser()) return false;
   if (playTrackingFlags.hasCleared(puzzleId)) return true;
   return Boolean(loadPlayProgress(puzzleId)?.isCleared);

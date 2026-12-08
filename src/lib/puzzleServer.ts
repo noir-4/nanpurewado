@@ -6,6 +6,7 @@ import { puzzleRepository } from '@/repositories/puzzleRepository';
 function hasFirebaseConfig(): boolean {
   if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) return true;
   if (process.env.FIREBASE_WEBAPP_CONFIG) return true;
+  if (process.env.FIREBASE_CONFIG) return true;
   return false;
 }
 

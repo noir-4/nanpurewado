@@ -77,6 +77,74 @@ function SudokuToolBar({
   );
 }
 
+interface SudokuDigitPadProps {
+  layout: 'row' | 'grid';
+  isNoteMode: boolean;
+  placedCounts: number[];
+  onInputNumber: (num: number) => void;
+}
+
+function SudokuDigitPad({
+  layout,
+  isNoteMode,
+  placedCounts,
+  onInputNumber,
+}: SudokuDigitPadProps) {
+  const isRow = layout === 'row';
+
+  return (
+    <div
+      role="group"
+      aria-label="数字入力パッド"
+      className={
+        isRow ? 'grid grid-cols-9 gap-1 sm:gap-1.5' : 'grid grid-cols-3 gap-2.5'
+      }
+    >
+      {SUDOKU_DIGITS.map((num) => {
+        const remaining = Math.max(0, 9 - placedCounts[num]);
+        const isComplete = remaining === 0;
+
+        const colorClass = isNoteMode
+          ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
+          : isComplete
+            ? 'border-slate-100 bg-slate-50/60 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-slate-700'
+            : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-sky-300 hover:bg-sky-50';
+
+        return (
+          <button
+            key={num}
+            type="button"
+            onClick={() => onInputNumber(num)}
+            aria-label={`${num}を入力（残り${remaining}個）`}
+            className={`flex touch-manipulation flex-col items-center justify-center rounded-lg border transition active:scale-95 ${
+              isRow ? 'py-2 sm:rounded-xl sm:py-2.5' : 'py-3'
+            } ${colorClass}`}
+          >
+            <span
+              className={
+                isRow
+                  ? 'text-lg leading-none font-bold sm:text-xl'
+                  : 'text-xl font-bold'
+              }
+            >
+              {num}
+            </span>
+            <span
+              className={
+                isRow
+                  ? 'mt-1 text-[9px] leading-none text-slate-400 sm:text-[10px]'
+                  : 'text-[10px] text-slate-400'
+              }
+            >
+              {isRow ? remaining : `残り ${remaining}`}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function SudokuPlayPanel({
   board,
   initialBoard,
@@ -121,41 +189,12 @@ export function SudokuPlayPanel({
                 onToggleNoteMode={onToggleNoteMode}
                 onErase={() => onInputNumber(0)}
               />
-
-              {/* 数字パッド 1〜9（横一列） */}
-              <div
-                role="group"
-                aria-label="数字入力パッド"
-                className="grid grid-cols-9 gap-1 sm:gap-1.5"
-              >
-                {SUDOKU_DIGITS.map((num) => {
-                  const remaining = Math.max(0, 9 - placedCounts[num]);
-                  const isComplete = remaining === 0;
-
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => onInputNumber(num)}
-                      aria-label={`${num}を入力（残り${remaining}個）`}
-                      className={`flex touch-manipulation flex-col items-center justify-center rounded-lg border py-2 transition active:scale-95 sm:rounded-xl sm:py-2.5 ${
-                        isNoteMode
-                          ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
-                          : isComplete
-                            ? 'border-slate-100 bg-slate-50/60 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-slate-700'
-                            : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-sky-300 hover:bg-sky-50'
-                      }`}
-                    >
-                      <span className="text-lg leading-none font-bold sm:text-xl">
-                        {num}
-                      </span>
-                      <span className="mt-1 text-[9px] leading-none text-slate-400 sm:text-[10px]">
-                        {remaining}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <SudokuDigitPad
+                layout="row"
+                isNoteMode={isNoteMode}
+                placedCounts={placedCounts}
+                onInputNumber={onInputNumber}
+              />
             </div>
           }
         />
@@ -169,39 +208,12 @@ export function SudokuPlayPanel({
             onToggleNoteMode={onToggleNoteMode}
             onErase={() => onInputNumber(0)}
           />
-
-          {/* 数字パッド 1〜9 */}
-          <div
-            role="group"
-            aria-label="数字入力パッド"
-            className="grid grid-cols-3 gap-2.5"
-          >
-            {SUDOKU_DIGITS.map((num) => {
-              const remaining = Math.max(0, 9 - placedCounts[num]);
-              const isComplete = remaining === 0;
-
-              return (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => onInputNumber(num)}
-                  aria-label={`${num}を入力（残り${remaining}個）`}
-                  className={`flex flex-col items-center justify-center rounded-lg border py-3 transition active:scale-95 ${
-                    isNoteMode
-                      ? 'border-amber-200 bg-amber-50/60 text-amber-900 hover:bg-amber-100'
-                      : isComplete
-                        ? 'border-slate-100 bg-slate-50/60 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-slate-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-sky-300 hover:bg-sky-50'
-                  }`}
-                >
-                  <span className="text-xl font-bold">{num}</span>
-                  <span className="text-[10px] text-slate-400">
-                    残り {remaining}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <SudokuDigitPad
+            layout="grid"
+            isNoteMode={isNoteMode}
+            placedCounts={placedCounts}
+            onInputNumber={onInputNumber}
+          />
         </div>
       </div>
     </section>
