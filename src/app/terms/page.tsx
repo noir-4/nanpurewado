@@ -31,7 +31,7 @@ export default function TermsPage() {
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <Breadcrumb items={breadcrumbs} />
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
           <FileText className="h-3.5 w-3.5" />
           <span>規約・ポリシー</span>

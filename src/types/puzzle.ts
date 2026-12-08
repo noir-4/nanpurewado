@@ -51,6 +51,20 @@ export interface CrosswordPuzzle extends PuzzleMeta {
 
 export type BasePuzzle = SudokuPuzzle | CrosswordPuzzle;
 
+/**
+ * ホーム一覧表示用の軽量データ型（boardData や searchKeywords をクライアントへ送信しない）
+ */
+export interface PuzzleListItem {
+  id: string;
+  type: PuzzleType;
+  title: string;
+  author: string;
+  playCount: number;
+  clearCount: number;
+  createdAt: string;
+  shortSpec: string;
+}
+
 export function isSudokuPuzzle(puzzle: BasePuzzle): puzzle is SudokuPuzzle {
   return puzzle.type === 'sudoku';
 }

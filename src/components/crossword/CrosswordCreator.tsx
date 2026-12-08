@@ -79,11 +79,11 @@ function ClueEditorList({
   return (
     <div>
       <h3 className="text-sm font-bold text-slate-900">
-        {directionLabel}のカギ（自動採番：{words.length}件）
+        {directionLabel}のカギ（{words.length}件）
       </h3>
       {words.length === 0 ? (
         <p className="mt-2 text-xs text-slate-400">
-          {directionLabel}に2マス以上続く白マスがあると自動で番号が表示されます
+          2マス以上つなげると番号が付きます
         </p>
       ) : (
         <div className="mt-2.5 max-h-60 space-y-2.5 overflow-y-auto pr-1">
@@ -186,12 +186,12 @@ export function CrosswordCreator({
     <section className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 左カラム：サイズ設定 & 盤面エディタ */}
-        <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:col-span-7">
+        <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-7">
           {/* タテ・ヨコ自由サイズ指定（3〜15） */}
-          <div className="mb-5 w-full rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-4 w-full rounded-lg border border-slate-200 bg-slate-50 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xs font-bold text-slate-800 sm:text-sm">
-                盤面サイズ設定（3×3 〜 15×15）
+                盤面サイズ（3〜15）
               </h2>
               <button
                 type="button"
@@ -199,7 +199,7 @@ export function CrosswordCreator({
                 className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>4×4サンプル配置を読み込む</span>
+                <span>サンプル読込</span>
               </button>
             </div>
 
@@ -221,31 +221,31 @@ export function CrosswordCreator({
 
           {/* 編集ツール切替：カタカナ入力 or 黒マス配置 & 進行方向 */}
           <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <div className="inline-flex rounded-lg bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => onSetToolMode('char')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-bold transition ${
                   toolMode === 'char'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-indigo-600 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Type className="h-3.5 w-3.5" />
-                <span>白マス文字入力</span>
+                <span>文字入力</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onSetToolMode('black')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-bold transition ${
                   toolMode === 'black'
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
-                <span>タップで黒マス切替</span>
+                <span>黒マス切替</span>
               </button>
             </div>
 
@@ -256,17 +256,9 @@ export function CrosswordCreator({
                 className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100"
               >
                 <ArrowRightLeft className="h-3.5 w-3.5" />
-                <span>
-                  {direction === 'across'
-                    ? '進行方向：ヨコ（右へ自動移動）'
-                    : '進行方向：タテ（下へ自動移動）'}
-                </span>
+                <span>{direction === 'across' ? '方向：ヨコ' : '方向：タテ'}</span>
               </button>
             </div>
-
-            <span className="w-full text-[11px] text-slate-500">
-              ※白マスのダブルクリックで黒マス化／同じ白マスを再クリックでタテ・ヨコ進行方向を切替できます
-            </span>
           </div>
 
           {/* クロスワード盤面グリッド */}
@@ -372,8 +364,8 @@ export function CrosswordCreator({
           <div className="mt-4 w-full max-w-[460px] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <span className="text-xs font-bold text-slate-700">
-                選択中：{selected.r + 1}行目・{selected.c + 1}列目（
-                {direction === 'across' ? 'ヨコ連続入力' : 'タテ連続入力'}）
+                {selected.r + 1}行 {selected.c + 1}列（
+                {direction === 'across' ? 'ヨコ' : 'タテ'}）
               </span>
               <button
                 type="button"
@@ -381,7 +373,7 @@ export function CrosswordCreator({
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <Square className="h-3 w-3 fill-slate-800" />
-                <span>黒マスにする</span>
+                <span>黒マス</span>
               </button>
             </div>
 
@@ -393,23 +385,19 @@ export function CrosswordCreator({
               onCommitChars={onCommitChars}
               onBackspaceEmpty={onBackspaceEmpty}
               placeholder={
-                currentCellChar
-                  ? `現在：「${currentCellChar}」（新しい文字を入力で上書き）`
-                  : 'マスまたはここをタップして入力（例: ka → カ）'
+                currentCellChar ? `現在：${currentCellChar}` : '文字を入力...'
               }
-              label=""
-              clearButtonLabel="文字クリア"
               showKanaPalette={true}
             />
           </div>
         </div>
 
         {/* 右カラム：自動採番されたタテ・ヨコのカギ入力フォーム */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5">
           <div className="space-y-5">
             {/* バリデーション状態表示 */}
             <div
-              className={`rounded-2xl border p-4 ${
+              className={`rounded-xl border p-4 ${
                 validation.valid
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                   : 'border-amber-200 bg-amber-50 text-amber-900'
@@ -421,11 +409,7 @@ export function CrosswordCreator({
                 ) : (
                   <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
                 )}
-                <span>
-                  {validation.valid
-                    ? 'クロスワードチェック：OK（公開可能）'
-                    : '入力状況チェック'}
-                </span>
+                <span>{validation.valid ? '公開OK' : '公開不可'}</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed">
                 {validation.message}
@@ -461,15 +445,15 @@ export function CrosswordCreator({
               type="button"
               disabled={isSubmitting || !validation.valid}
               onClick={onPublish}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white shadow-sm transition ${
+              className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white transition ${
                 validation.valid && !isSubmitting
-                  ? 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99]'
+                  ? 'bg-indigo-600 hover:bg-indigo-700'
                   : 'cursor-not-allowed bg-slate-300 text-slate-500'
               }`}
             >
               <Send className="h-4 w-4" />
               <span>
-                {isSubmitting ? '公開処理中...' : 'このクロスワードを公開する'}
+                {isSubmitting ? '公開中...' : 'クロスワードを公開'}
               </span>
             </button>
           </div>

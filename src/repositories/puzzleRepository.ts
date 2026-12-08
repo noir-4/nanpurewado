@@ -6,20 +6,7 @@ import {
   SudokuBoardData,
 } from '@/types/puzzle';
 import { generateSearchKeywords } from '@/utils/ngram';
-import { getApps, initializeApp } from 'firebase/app';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  increment,
-  orderBy,
-  query,
-  runTransaction,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 
 export const REPORT_HIDE_THRESHOLD = 3;
 
@@ -34,45 +21,76 @@ function getCollectionName(type: PuzzleType): string {
   return PUZZLE_COLLECTIONS[type];
 }
 
-function getFirestoreDb() {
-  if (getApps().length > 0) return getFirestore(getApps()[0]);
+interface FirestoreContext {
+  db: Firestore;
+  firestore: typeof import('firebase/firestore');
+}
 
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  if (apiKey) {
-    const app = initializeApp({
-      apiKey,
-      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-    });
-    return getFirestore(app);
-  }
+let firestoreContextPromise: Promise<FirestoreContext> | null = null;
 
-  // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
-  const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
-  if (webappConfigRaw) {
-    try {
-      const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
-      if (parsed && parsed.projectId) {
-        const app = initializeApp(parsed);
-        return getFirestore(app);
-      }
-    } catch {
-      // JSON パース失敗時は後続のデフォルト初期化にフォールバック
+/**
+ * Firebase SDK（firebase/app, firebase/firestore）を必要になったタイミングで動的インポートして初期化する。
+ * これにより、初期ページ表示時のクライアント JS バンドルから巨大な Firestore SDK を分離できる。
+ */
+function getFirestoreContext(): Promise<FirestoreContext> {
+  if (firestoreContextPromise) return firestoreContextPromise;
+
+  firestoreContextPromise = (async () => {
+    const [appMod, firestore] = await Promise.all([
+      import('firebase/app'),
+      import('firebase/firestore'),
+    ]);
+
+    const { getApps, initializeApp } = appMod;
+    const { getFirestore } = firestore;
+
+    if (getApps().length > 0) {
+      return { db: getFirestore(getApps()[0]), firestore };
     }
-  }
 
-  try {
-    // Firebase App Hosting の自動初期化フォールバック
-    const app = initializeApp();
-    return getFirestore(app);
-  } catch {
-    throw new Error(
-      'Firebase の接続設定が見つかりません。ローカル環境では .env.local に NEXT_PUBLIC_FIREBASE_* を設定してください。'
-    );
-  }
+    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+    if (apiKey) {
+      const app = initializeApp({
+        apiKey,
+        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+      });
+      return { db: getFirestore(app), firestore };
+    }
+
+    // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
+    const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
+    if (webappConfigRaw) {
+      try {
+        const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
+        if (parsed && parsed.projectId) {
+          const app = initializeApp(parsed);
+          return { db: getFirestore(app), firestore };
+        }
+      } catch {
+        // JSON パース失敗時は後続のデフォルト初期化にフォールバック
+      }
+    }
+
+    try {
+      // Firebase App Hosting の自動初期化フォールバック
+      const app = initializeApp();
+      return { db: getFirestore(app), firestore };
+    } catch {
+      firestoreContextPromise = null;
+      throw new Error(
+        'Firebase の接続設定が見つかりません。ローカル環境では .env.local に NEXT_PUBLIC_FIREBASE_* を設定してください。'
+      );
+    }
+  })().catch((err) => {
+    firestoreContextPromise = null;
+    throw err;
+  });
+
+  return firestoreContextPromise;
 }
 
 /**
@@ -136,7 +154,8 @@ export type CreatePuzzleInput =
     };
 
 async function fetchPuzzlesByType(type: PuzzleType): Promise<BasePuzzle[]> {
-  const db = getFirestoreDb();
+  const { db, firestore } = await getFirestoreContext();
+  const { collection, getDocs, orderBy, query } = firestore;
   const colRef = collection(db, getCollectionName(type));
   const q = query(colRef, orderBy('createdAt', 'desc'));
   const snap = await getDocs(q);
@@ -180,7 +199,8 @@ export const puzzleRepository = {
     id: string,
     type?: PuzzleType
   ): Promise<BasePuzzle | null> {
-    const db = getFirestoreDb();
+    const { db, firestore } = await getFirestoreContext();
+    const { doc, getDoc } = firestore;
 
     if (type) {
       const snap = await getDoc(doc(db, getCollectionName(type), id));
@@ -236,7 +256,8 @@ export const puzzleRepository = {
         ? { ...baseMeta, type: 'sudoku', boardData: input.boardData }
         : { ...baseMeta, type: 'crossword', boardData: input.boardData };
 
-    const db = getFirestoreDb();
+    const { db, firestore } = await getFirestoreContext();
+    const { doc, setDoc } = firestore;
     const serialized = serializePuzzle(newPuzzle);
     await setDoc(
       doc(db, getCollectionName(input.type), newPuzzle.id),
@@ -249,7 +270,8 @@ export const puzzleRepository = {
    * プレイ人数を +1 加算する
    */
   async incrementPlayCount(id: string, type: PuzzleType): Promise<void> {
-    const db = getFirestoreDb();
+    const { db, firestore } = await getFirestoreContext();
+    const { doc, increment, updateDoc } = firestore;
     await updateDoc(doc(db, getCollectionName(type), id), {
       playCount: increment(1),
     });
@@ -259,7 +281,8 @@ export const puzzleRepository = {
    * クリア人数を +1 加算する
    */
   async incrementClearCount(id: string, type: PuzzleType): Promise<void> {
-    const db = getFirestoreDb();
+    const { db, firestore } = await getFirestoreContext();
+    const { doc, increment, updateDoc } = firestore;
     await updateDoc(doc(db, getCollectionName(type), id), {
       clearCount: increment(1),
     });
@@ -269,7 +292,8 @@ export const puzzleRepository = {
    * 通報回数を +1 加算する（3回以上に達したパズルは reported_puzzles コレクションへ移動する）
    */
   async incrementReportCount(id: string, type: PuzzleType): Promise<number> {
-    const db = getFirestoreDb();
+    const { db, firestore } = await getFirestoreContext();
+    const { doc, runTransaction } = firestore;
     const sourceRef = doc(db, getCollectionName(type), id);
     const reportedRef = doc(db, REPORTED_PUZZLES_COLLECTION, id);
 

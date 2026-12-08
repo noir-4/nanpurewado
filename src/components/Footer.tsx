@@ -12,13 +12,13 @@ export function Footer() {
               ナンプレ＆クロスワード広場
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              誰でもオリジナルのナンプレ（数独）やクロスワードパズルを作成・公開し、友達や家族、全国のユーザーと皆で遊べるパズル共有プラットフォームです。
+              ナンプレ・クロスワードを作って遊べる無料パズルサイトです。
             </p>
           </div>
 
           <div>
             <h3 className="text-xs font-bold tracking-wider text-slate-900 uppercase">
-              ガイド・解説記事
+              ガイド
             </h3>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
@@ -26,8 +26,8 @@ export function Footer() {
                   href="/guide/sudoku"
                   className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600"
                 >
-                  <BookOpen className="h-3.5 w-3.5 text-sky-600" />
-                  <span>ナンプレの遊び方・解き方のコツ</span>
+                  <BookOpen className="h-3.5 w-3.5 text-slate-400" />
+                  <span>ナンプレの遊び方</span>
                 </Link>
               </li>
               <li>
@@ -35,8 +35,8 @@ export function Footer() {
                   href="/guide/crossword"
                   className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-sky-600" />
-                  <span>クロスワードの作り方ガイド</span>
+                  <Sparkles className="h-3.5 w-3.5 text-slate-400" />
+                  <span>クロスワードの作り方</span>
                 </Link>
               </li>
             </ul>
@@ -44,7 +44,7 @@ export function Footer() {
 
           <div>
             <h3 className="text-xs font-bold tracking-wider text-slate-900 uppercase">
-              サイト情報・規約
+              その他
             </h3>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
@@ -52,8 +52,8 @@ export function Footer() {
                   href="/terms"
                   className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600"
                 >
-                  <FileText className="h-3.5 w-3.5 text-slate-500" />
-                  <span>利用規約・プライバシーポリシー</span>
+                  <FileText className="h-3.5 w-3.5 text-slate-400" />
+                  <span>利用規約・プライバシー</span>
                 </Link>
               </li>
               <li>
@@ -61,8 +61,8 @@ export function Footer() {
                   href="/create"
                   className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>唯一解チェック付きパズル作成ツール</span>
+                  <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
+                  <span>パズルを作る</span>
                 </Link>
               </li>
             </ul>

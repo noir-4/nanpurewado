@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs sm:p-10">
+    <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-8 text-center sm:p-10">
       <p className="text-xs font-bold tracking-widest text-sky-600 uppercase">
         404 Not Found
       </p>

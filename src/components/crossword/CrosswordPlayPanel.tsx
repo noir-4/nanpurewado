@@ -28,7 +28,7 @@ function ClueListCard({
   onSelectClue,
 }: ClueListCardProps) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-bold text-slate-900">{title}</h2>
       <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
         {clues.map((clue) => {
@@ -44,9 +44,9 @@ function ClueListCard({
                     onSelectClue(wordInfo, direction);
                   }
                 }}
-                className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left text-xs transition ${
+                className={`flex w-full items-start gap-2.5 rounded-lg border p-3 text-left text-xs transition ${
                   isHighlighted
-                    ? 'border-indigo-400 bg-indigo-50 font-semibold text-indigo-950 shadow-2xs'
+                    ? 'border-indigo-400 bg-indigo-50 font-semibold text-indigo-950'
                     : 'border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -115,12 +115,12 @@ export function CrosswordPlayPanel({
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 左カラム：クロスワード盤面 & 文字入力バー */}
-      <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6 lg:col-span-7">
+      <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 sm:p-6 lg:col-span-7">
         {/* 現在選択中のカギ案内バナー */}
         <div className="mb-3 w-full rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 sm:mb-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
-              {direction === 'across' ? 'ヨコのカギ優先' : 'タテのカギ優先'}
+              {direction === 'across' ? 'ヨコ' : 'タテ'}
             </span>
             <button
               type="button"
@@ -128,7 +128,7 @@ export function CrosswordPlayPanel({
               className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
             >
               <ArrowRightLeft className="h-3 w-3" />
-              <span>タテ・ヨコ方向切替</span>
+              <span>タテ・ヨコ切替</span>
             </button>
           </div>
 
@@ -166,9 +166,7 @@ export function CrosswordPlayPanel({
               </div>
             )}
             {!activeWords.acrossWord && !activeWords.downWord && (
-              <p className="text-slate-500">
-                盤面の白マスをタップして文字を入力してください
-              </p>
+              <p className="text-slate-500">マスをタップして入力</p>
             )}
           </div>
         </div>

@@ -517,7 +517,7 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
     const first = isolatedCells[0];
     return {
       valid: false,
-      message: `タテ・ヨコどちらのカギ（2文字以上の単語）にも含まれない孤立した白マスがあります（${first.r + 1}行目・${first.c + 1}列目）。黒マスにするか2文字以上つながるように配置してください。`,
+      message: `孤立した白マスがあります（${first.r + 1}行${first.c + 1}列）。`,
     };
   }
 
@@ -531,7 +531,7 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
         if (!normalized) {
           return {
             valid: false,
-            message: `文字が入っていない白マスがあります（${r + 1}行目・${c + 1}列目）。すべての白マスにカタカナ1文字を入力するか黒マスにしてください。`,
+            message: `未入力の白マスがあります（${r + 1}行${c + 1}列）。`,
           };
         }
       }
@@ -541,7 +541,7 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
   if (whiteCount < 2) {
     return {
       valid: false,
-      message: '白マスが少なすぎます。2文字以上続く単語を作ってください。',
+      message: '2文字以上続く単語を作ってください。',
     };
   }
 
@@ -549,8 +549,7 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
   if (acrossWords.length === 0 && downWords.length === 0) {
     return {
       valid: false,
-      message:
-        'タテまたはヨコに2文字以上続く白マス（カギ）が1つもありません。',
+      message: '2文字以上続く単語（カギ）がありません。',
     };
   }
 
@@ -559,7 +558,7 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
     if (!clue || !clue.text.trim()) {
       return {
         valid: false,
-        message: `「ヨコのカギ ${w.number}番（答え：${w.answer}）」のヒント文が未入力です。`,
+        message: `ヨコ ${w.number}番（${w.answer}）のヒントが未入力です。`,
       };
     }
   }
@@ -569,14 +568,14 @@ export function validateCrosswordCreation(boardData: CrosswordBoardData): {
     if (!clue || !clue.text.trim()) {
       return {
         valid: false,
-        message: `「タテのカギ ${w.number}番（答え：${w.answer}）」のヒント文が未入力です。`,
+        message: `タテ ${w.number}番（${w.answer}）のヒントが未入力です。`,
       };
     }
   }
 
   return {
     valid: true,
-    message: 'すべての白マスとカギの入力が完了しています！公開可能です。',
+    message: '入力完了です。公開できます。',
   };
 }
 

@@ -56,7 +56,7 @@ export function SudokuGrid({
             const cellNotes = notes?.[r]?.[c] ?? [];
             const ghostVal = ghostBoard?.[r]?.[c] ?? 0;
 
-            let bgClass = isInitial ? 'bg-slate-100/90' : 'bg-white';
+            let bgClass = 'bg-white';
             if (isSameLine) {
               bgClass = 'bg-sky-50';
             }

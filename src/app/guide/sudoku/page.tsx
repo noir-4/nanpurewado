@@ -114,7 +114,7 @@ export default function SudokuGuidePage() {
 
       <Breadcrumb items={breadcrumbs} />
 
-      <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
           <BookOpen className="h-3.5 w-3.5" />
           <span>パズル解説ガイド</span>

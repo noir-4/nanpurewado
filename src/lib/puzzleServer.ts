@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { BasePuzzle } from '@/types/puzzle';
 import { puzzleRepository } from '@/repositories/puzzleRepository';
 
@@ -18,6 +19,27 @@ export interface ServerPuzzleResult {
   loaded: boolean;
 }
 
+const NOT_FOUND_SENTINEL = 'PUZZLE_NOT_FOUND';
+
+const fetchCachedPuzzles = unstable_cache(
+  async () => puzzleRepository.getPuzzles(),
+  ['server-puzzles-list'],
+  { revalidate: 60 }
+);
+
+const fetchCachedPuzzleById = unstable_cache(
+  async (id: string) => {
+    const puzzle = await puzzleRepository.getPuzzleById(id);
+    if (!puzzle) {
+      // 未発見の結果はキャッシュせず、新規作成直後のアクセスを妨げないようにする
+      throw new Error(NOT_FOUND_SENTINEL);
+    }
+    return puzzle;
+  },
+  ['server-puzzle-by-id'],
+  { revalidate: 60 }
+);
+
 /**
  * サーバーコンポーネント / sitemap 用に公開パズル一覧を安全に取得する。
  * ローカル未設定やビルド時接続不可でも例外を投げず loaded: false を返す。
@@ -28,7 +50,7 @@ export const getServerPuzzles = cache(
       return { puzzles: [], loaded: false };
     }
     try {
-      const puzzles = await puzzleRepository.getPuzzles();
+      const puzzles = await fetchCachedPuzzles();
       return { puzzles, loaded: true };
     } catch (err) {
       console.warn('[SEO/SSR] Failed to fetch puzzles on server:', err);
@@ -39,7 +61,7 @@ export const getServerPuzzles = cache(
 
 /**
  * サーバーコンポーネント / generateMetadata / opengraph-image 用に単一パズルを安全に取得する。
- * React cache() により同一リクエスト内での重複読み込みを防止する。
+ * React cache() と Next.js Data Cache により重複読み込みを防止する。
  */
 export const getServerPuzzleById = cache(
   async (id: string): Promise<ServerPuzzleResult> => {
@@ -47,9 +69,12 @@ export const getServerPuzzleById = cache(
       return { puzzle: null, loaded: false };
     }
     try {
-      const puzzle = await puzzleRepository.getPuzzleById(id);
+      const puzzle = await fetchCachedPuzzleById(id);
       return { puzzle, loaded: true };
     } catch (err) {
+      if (err instanceof Error && err.message === NOT_FOUND_SENTINEL) {
+        return { puzzle: null, loaded: true };
+      }
       console.warn(`[SEO/SSR] Failed to fetch puzzle (${id}) on server:`, err);
       return { puzzle: null, loaded: false };
     }

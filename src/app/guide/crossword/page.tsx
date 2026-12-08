@@ -112,7 +112,7 @@ export default function CrosswordGuidePage() {
 
       <Breadcrumb items={breadcrumbs} />
 
-      <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
           <Sparkles className="h-3.5 w-3.5" />
           <span>クリエイター向けガイド</span>

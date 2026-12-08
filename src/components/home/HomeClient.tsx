@@ -2,14 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BasePuzzle, PuzzleType } from '@/types/puzzle';
-import { puzzleRepository } from '@/repositories/puzzleRepository';
+import { PuzzleListItem, PuzzleType } from '@/types/puzzle';
 import {
   formatClearRate,
   formatJapaneseDate,
   getFirebaseFriendlyError,
 } from '@/lib/formatters';
-import { getPuzzleSummaryStats } from '@/lib/seo';
 import { getClearedPuzzleIds } from '@/lib/playStorage';
 import { AdBanner } from '@/components/AdBanner';
 import {
@@ -34,24 +32,24 @@ const SORT_OPTIONS: ReadonlyArray<{ value: SortOrder; label: string }> = [
 ];
 
 interface PuzzleCardProps {
-  puzzle: BasePuzzle;
+  puzzle: PuzzleListItem;
   isCleared: boolean;
 }
 
 function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
   return (
     <article
-      className={`group flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition ${
         isCleared
-          ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-400'
-          : 'border-slate-200 bg-white hover:border-sky-300'
+          ? 'border-emerald-300 hover:border-emerald-400'
+          : 'border-slate-200 hover:border-slate-300'
       }`}
     >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
                 puzzle.type === 'sudoku'
                   ? 'bg-sky-50 text-sky-700'
                   : 'bg-indigo-50 text-indigo-700'
@@ -67,14 +65,14 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
               </span>
             </span>
             {isCleared && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 className="h-3 w-3" />
                 <span>クリア済み</span>
               </span>
             )}
           </div>
-          <span className="text-[11px] font-medium text-slate-500">
-            {getPuzzleSummaryStats(puzzle).shortSpec}
+          <span className="text-[11px] text-slate-500">
+            {puzzle.shortSpec}
           </span>
         </div>
 
@@ -98,24 +96,24 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
         </div>
       </div>
 
-      <div className="mt-5 border-t border-slate-100 pt-4">
-        <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
+      <div className="mt-4 border-t border-slate-100 pt-3.5">
+        <div className="mb-3 grid grid-cols-3 divide-x divide-slate-200 text-center">
           <div>
-            <div className="text-[10px] text-slate-500">プレイ人数</div>
-            <div className="mt-0.5 text-xs font-bold text-slate-800">
+            <div className="text-[10px] text-slate-400">プレイ</div>
+            <div className="mt-0.5 text-xs font-semibold text-slate-800">
               {puzzle.playCount}人
             </div>
           </div>
-          <div className="border-x border-slate-200/70">
-            <div className="text-[10px] text-slate-500">クリア人数</div>
-            <div className="mt-0.5 text-xs font-bold text-emerald-700">
+          <div>
+            <div className="text-[10px] text-slate-400">クリア</div>
+            <div className="mt-0.5 text-xs font-semibold text-slate-800">
               {puzzle.clearCount}人
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-500">クリア率</div>
-            <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-bold text-amber-600">
-              <Trophy className="h-3 w-3" />
+            <div className="text-[10px] text-slate-400">クリア率</div>
+            <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold text-slate-800">
+              <Trophy className="h-3 w-3 text-slate-400" />
               <span>{formatClearRate(puzzle.playCount, puzzle.clearCount)}</span>
             </div>
           </div>
@@ -123,7 +121,7 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
 
         <Link
           href={`/play/${puzzle.id}`}
-          className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white shadow-xs transition sm:text-sm ${
+          className={`flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold text-white transition sm:text-sm ${
             isCleared
               ? 'bg-emerald-600 hover:bg-emerald-700'
               : puzzle.type === 'sudoku'
@@ -134,12 +132,12 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
           {isCleared ? (
             <>
               <CheckCircle2 className="h-4 w-4" />
-              <span>クリア済み・もう一度遊ぶ</span>
+              <span>もう一度遊ぶ</span>
             </>
           ) : (
             <>
               <Play className="h-4 w-4 fill-current" />
-              <span>この問題をプレイする</span>
+              <span>プレイする</span>
             </>
           )}
         </Link>
@@ -149,7 +147,7 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
 }
 
 interface HomeClientProps {
-  initialPuzzles: BasePuzzle[];
+  initialPuzzles: PuzzleListItem[];
   initialLoaded: boolean;
 }
 
@@ -160,7 +158,7 @@ export function HomeClient({
   const [activeTab, setActiveTab] = useState<PuzzleType>('sudoku');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
-  const [puzzles, setPuzzles] = useState<BasePuzzle[]>(initialPuzzles);
+  const [puzzles, setPuzzles] = useState<PuzzleListItem[]>(initialPuzzles);
   const [clearedIds, setClearedIds] = useState<Set<string>>(() => new Set());
   const [isLoading, setIsLoading] = useState(!initialLoaded);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -187,9 +185,13 @@ export function HomeClient({
       setIsLoading(true);
       setLoadError(null);
       try {
+        const [{ puzzleRepository }, { toPuzzleListItem }] = await Promise.all([
+          import('@/repositories/puzzleRepository'),
+          import('@/lib/seo'),
+        ]);
         const data = await puzzleRepository.getPuzzles();
         if (mounted) {
-          setPuzzles(data);
+          setPuzzles(data.map(toPuzzleListItem));
         }
       } catch (err) {
         console.error('Failed to load puzzles:', err);
@@ -251,23 +253,23 @@ export function HomeClient({
   return (
     <div className="space-y-6">
       {/* ヒーローセクション */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-sky-600 to-indigo-700 p-6 text-white shadow-sm sm:p-8">
-        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="max-w-xl space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              みんなで作って遊べるナンプレ＆クロスワード
+      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="space-y-1">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              ナンプレ＆クロスワード
             </h1>
-            <p className="text-xs leading-relaxed text-sky-100 sm:text-sm">
-              全国のパズルファンが投稿した「唯一解保証つきナンプレ（数独）」と「本格クロスワード」を無料・登録不要ですぐに遊べます。オリジナル問題を作ってURLをシェアすれば、友達や家族、SNSの仲間と皆で一緒に楽しめます。
+            <p className="text-xs text-slate-500 sm:text-sm">
+              登録不要・無料で遊べます。作った問題はURLでシェアできます。
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
+          <div className="flex shrink-0">
             <Link
               href="/create"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-sky-700 shadow-sm transition hover:bg-sky-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
             >
               <PlusCircle className="h-4 w-4" />
-              <span>新しいパズルを作る</span>
+              <span>パズルを作る</span>
             </Link>
           </div>
         </div>
@@ -276,23 +278,23 @@ export function HomeClient({
       {/* タブ切り替え & 検索・ソートバー */}
       <section
         aria-label="パズルの絞り込みと並び替え"
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
+        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* 2タブ構成 */}
           <div
             role="tablist"
             aria-label="パズル種別"
-            className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1.5 sm:inline-grid sm:w-auto sm:gap-2"
+            className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:inline-grid sm:w-auto sm:gap-2"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'sudoku'}
               onClick={() => setActiveTab('sudoku')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                 activeTab === 'sudoku'
-                  ? 'bg-white text-sky-700 shadow-xs'
+                  ? 'bg-white text-sky-700'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -301,7 +303,7 @@ export function HomeClient({
               <span
                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
                   activeTab === 'sudoku'
-                    ? 'bg-sky-100 text-sky-700'
+                    ? 'bg-sky-50 text-sky-700'
                     : 'bg-slate-200 text-slate-600'
                 }`}
               >
@@ -314,9 +316,9 @@ export function HomeClient({
               role="tab"
               aria-selected={activeTab === 'crossword'}
               onClick={() => setActiveTab('crossword')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                 activeTab === 'crossword'
-                  ? 'bg-white text-indigo-700 shadow-xs'
+                  ? 'bg-white text-indigo-700'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -325,7 +327,7 @@ export function HomeClient({
               <span
                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
                   activeTab === 'crossword'
-                    ? 'bg-indigo-100 text-indigo-700'
+                    ? 'bg-indigo-50 text-indigo-700'
                     : 'bg-slate-200 text-slate-600'
                 }`}
               >
@@ -343,8 +345,8 @@ export function HomeClient({
                 aria-label="タイトル・製作者名で検索"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="タイトル・製作者名で検索..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                placeholder="タイトル・作者名で検索"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -353,7 +355,7 @@ export function HomeClient({
               <div
                 role="group"
                 aria-label="並び替え"
-                className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1"
               >
                 {SORT_OPTIONS.map((option) => (
                   <button
@@ -361,9 +363,9 @@ export function HomeClient({
                     type="button"
                     aria-pressed={sortOrder === option.value}
                     onClick={() => setSortOrder(option.value)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
+                    className={`rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
                       sortOrder === option.value
-                        ? 'bg-white text-slate-900 shadow-xs'
+                        ? 'bg-white text-slate-900'
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -382,28 +384,28 @@ export function HomeClient({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+              className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
             />
           ))}
         </div>
       ) : loadError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center shadow-xs">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-8 text-center">
           <p className="text-sm font-bold text-rose-800">{loadError}</p>
         </div>
       ) : filteredAndSortedPuzzles.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
+        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
           <p className="text-base font-bold text-slate-700">
-            該当するパズルが見つかりませんでした
+            パズルが見つかりませんでした
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            検索条件を変更するか、新しいパズルを作成して公開してみましょう！
+            検索条件を変えるか、新しく作ってみましょう。
           </p>
           <Link
             href="/create"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
           >
             <PlusCircle className="h-4 w-4" />
-            <span>パズルを作成する</span>
+            <span>パズルを作る</span>
           </Link>
         </div>
       ) : (

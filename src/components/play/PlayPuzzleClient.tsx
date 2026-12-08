@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -8,10 +9,7 @@ import {
   isCrosswordPuzzle,
   isSudokuPuzzle,
 } from '@/types/puzzle';
-import {
-  puzzleRepository,
-  REPORT_HIDE_THRESHOLD,
-} from '@/repositories/puzzleRepository';
+import { REPORT_HIDE_THRESHOLD } from '@/repositories/puzzleRepository';
 import {
   formatElapsedTime,
   formatJapaneseDate,
@@ -26,9 +24,6 @@ import {
 import { useSudokuPlay } from '@/hooks/useSudokuPlay';
 import { useCrosswordPlay } from '@/hooks/useCrosswordPlay';
 import { AdBanner } from '@/components/AdBanner';
-import { SudokuPlayPanel } from '@/components/sudoku/SudokuPlayPanel';
-import { CrosswordPlayPanel } from '@/components/crossword/CrosswordPlayPanel';
-import { ClearModal } from '@/components/play/ClearModal';
 import {
   ArrowLeft,
   Flag,
@@ -41,6 +36,21 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+
+const SudokuPlayPanel = dynamic(() =>
+  import('@/components/sudoku/SudokuPlayPanel').then((m) => m.SudokuPlayPanel)
+);
+
+const CrosswordPlayPanel = dynamic(() =>
+  import('@/components/crossword/CrosswordPlayPanel').then(
+    (m) => m.CrosswordPlayPanel
+  )
+);
+
+const ClearModal = dynamic(
+  () => import('@/components/play/ClearModal').then((m) => m.ClearModal),
+  { ssr: false }
+);
 
 interface PlayPuzzleClientProps {
   puzzleId: string;
@@ -64,7 +74,12 @@ export function PlayPuzzleClient({
   const [hasReported, setHasReported] = useState(false);
   const [reportMessage, setReportMessage] = useState<string | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const elapsedSecondsRef = useRef(0);
   const [copiedUrl, setCopiedUrl] = useState(false);
+
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
 
   const triggerClear = useCallback(async () => {
     if (isCleared || !puzzle) return;
@@ -73,14 +88,22 @@ export function PlayPuzzleClient({
 
     if (!playTrackingFlags.hasCleared(puzzle.id)) {
       playTrackingFlags.markCleared(puzzle.id);
+      setPuzzle((prev) =>
+        prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
+      );
       try {
-        await puzzleRepository.incrementClearCount(puzzle.id, puzzle.type);
-        setPuzzle((prev) =>
-          prev ? { ...prev, clearCount: prev.clearCount + 1 } : prev
+        const { puzzleRepository } = await import(
+          '@/repositories/puzzleRepository'
         );
+        await puzzleRepository.incrementClearCount(puzzle.id, puzzle.type);
       } catch (err) {
         console.error('Failed to increment clear count:', err);
         playTrackingFlags.unmarkCleared(puzzle.id);
+        setPuzzle((prev) =>
+          prev
+            ? { ...prev, clearCount: Math.max(0, prev.clearCount - 1) }
+            : prev
+        );
       }
     }
   }, [isCleared, puzzle]);
@@ -101,7 +124,7 @@ export function PlayPuzzleClient({
   const { restore: restoreSudoku, reset: resetSudoku } = sudoku;
   const { restore: restoreCrossword, reset: resetCrossword } = crossword;
 
-  // 初期ロード・プレイ人数加算・途中セーブデータの復元
+  // 初期ロード・途中セーブデータの即時復元・プレイ人数加算（バックグラウンド非同期）
   useEffect(() => {
     if (!puzzleId) return;
     let mounted = true;
@@ -114,6 +137,9 @@ export function PlayPuzzleClient({
         setIsLoading(true);
         setLoadError(null);
         try {
+          const { puzzleRepository } = await import(
+            '@/repositories/puzzleRepository'
+          );
           data = await puzzleRepository.getPuzzleById(puzzleId);
         } catch (err) {
           console.error('Failed to load puzzle:', err);
@@ -139,27 +165,15 @@ export function PlayPuzzleClient({
         return;
       }
 
-      let updatedPlayCount = data.playCount;
-      if (!playTrackingFlags.hasPlayed(puzzleId)) {
-        playTrackingFlags.markPlayed(puzzleId);
-        try {
-          await puzzleRepository.incrementPlayCount(puzzleId, data.type);
-          updatedPlayCount += 1;
-        } catch (err) {
-          console.error('Failed to increment play count:', err);
-          playTrackingFlags.unmarkPlayed(puzzleId);
-        }
-      }
-
-      if (!mounted) return;
-
       if (playTrackingFlags.hasReported(puzzleId)) {
         setHasReported(true);
       }
 
+      // まずパズル表示とローカル進捗復元を即時完了させ、Firestore通信でUIをブロックしない
+      const shouldIncrementPlay = !playTrackingFlags.hasPlayed(puzzleId);
       const currentPuzzle: BasePuzzle = {
         ...data,
-        playCount: updatedPlayCount,
+        playCount: shouldIncrementPlay ? data.playCount + 1 : data.playCount,
       };
       setPuzzle(currentPuzzle);
 
@@ -168,10 +182,34 @@ export function PlayPuzzleClient({
         ? restoreSudoku(currentPuzzle.boardData, savedProgress)
         : restoreCrossword(currentPuzzle.boardData, savedProgress);
 
+      elapsedSecondsRef.current = restoredMeta.elapsedSeconds;
       setElapsedSeconds(restoredMeta.elapsedSeconds);
       setIsCleared(restoredMeta.isCleared);
       setHasRestoredProgress(true);
       setIsLoading(false);
+
+      if (shouldIncrementPlay) {
+        playTrackingFlags.markPlayed(puzzleId);
+        const targetType = data.type;
+        void (async () => {
+          try {
+            const { puzzleRepository } = await import(
+              '@/repositories/puzzleRepository'
+            );
+            await puzzleRepository.incrementPlayCount(puzzleId, targetType);
+          } catch (err) {
+            console.error('Failed to increment play count:', err);
+            playTrackingFlags.unmarkPlayed(puzzleId);
+            if (mounted) {
+              setPuzzle((prev) =>
+                prev
+                  ? { ...prev, playCount: Math.max(0, prev.playCount - 1) }
+                  : prev
+              );
+            }
+          }
+        })();
+      }
     }
 
     init();
@@ -189,15 +227,14 @@ export function PlayPuzzleClient({
     return () => window.clearInterval(timer);
   }, [isLoading, hasRestoredProgress, puzzle, isCleared]);
 
-  // プレイ状態の自動セーブ（復元完了後のみ発火し、SSR初期値による上書きを防止）
-  useEffect(() => {
+  const persistProgress = useCallback(() => {
     if (isLoading || !hasRestoredProgress || !puzzle || !puzzleId) return;
     savePlayProgress(puzzleId, {
       type: puzzle.type,
       sudokuBoard: isSudokuPuzzle(puzzle) ? sudoku.board : undefined,
       sudokuNotes: isSudokuPuzzle(puzzle) ? sudoku.notes : undefined,
       cwInputs: isCrosswordPuzzle(puzzle) ? crossword.inputs : undefined,
-      elapsedSeconds,
+      elapsedSeconds: elapsedSecondsRef.current,
       isCleared,
     });
   }, [
@@ -208,9 +245,43 @@ export function PlayPuzzleClient({
     sudoku.board,
     sudoku.notes,
     crossword.inputs,
-    elapsedSeconds,
     isCleared,
   ]);
+
+  // 盤面・メモ・クリア状態の変化時は即時に自動セーブ
+  useEffect(() => {
+    persistProgress();
+  }, [persistProgress]);
+
+  // 経過秒数は5秒ごと＋ページ離脱時に保存し、毎秒の同期localStorage書き込み負荷を軽減
+  useEffect(() => {
+    if (isLoading || !hasRestoredProgress || !puzzle || !puzzleId) return;
+    if (elapsedSeconds > 0 && elapsedSeconds % 5 === 0) {
+      persistProgress();
+    }
+  }, [
+    elapsedSeconds,
+    isLoading,
+    hasRestoredProgress,
+    puzzle,
+    puzzleId,
+    persistProgress,
+  ]);
+
+  useEffect(() => {
+    if (isLoading || !hasRestoredProgress || !puzzle || !puzzleId) return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        persistProgress();
+      }
+    };
+    window.addEventListener('pagehide', persistProgress);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', persistProgress);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isLoading, hasRestoredProgress, puzzle, puzzleId, persistProgress]);
 
   async function handleReportPuzzle() {
     if (!puzzle || hasReported) return;
@@ -220,6 +291,9 @@ export function PlayPuzzleClient({
     if (!confirmed) return;
 
     try {
+      const { puzzleRepository } = await import(
+        '@/repositories/puzzleRepository'
+      );
       const newReportCount = await puzzleRepository.incrementReportCount(
         puzzle.id,
         puzzle.type
@@ -283,22 +357,22 @@ export function PlayPuzzleClient({
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
-        <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white p-6" />
+        <div className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white p-6" />
+        <div className="h-96 animate-pulse rounded-xl border border-slate-200 bg-white p-6" />
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center shadow-xs">
+      <div className="mx-auto max-w-xl rounded-xl border border-rose-200 bg-rose-50 p-10 text-center">
         <h1 className="text-lg font-bold text-rose-900">
           パズルを読み込めませんでした
         </h1>
         <p className="mt-2 text-xs text-rose-700">{loadError}</p>
         <Link
           href="/"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>トップページへ戻る</span>
@@ -309,7 +383,7 @@ export function PlayPuzzleClient({
 
   if (!puzzle) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+      <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-10 text-center">
         <h1 className="text-lg font-bold text-slate-900">
           パズルが見つかりませんでした
         </h1>
@@ -318,7 +392,7 @@ export function PlayPuzzleClient({
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-sky-700"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>トップページへ戻る</span>
@@ -328,32 +402,32 @@ export function PlayPuzzleClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ナビゲーション & パズルアクションバー */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>パズル一覧に戻る</span>
+          <span>一覧へ</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleCopyShareUrl}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
           >
             {copiedUrl ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-emerald-700">URLコピー完了！</span>
+                <span className="text-emerald-700">コピー済み</span>
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                <span>URLをコピー</span>
+                <span>URLコピー</span>
               </>
             )}
           </button>
@@ -361,37 +435,37 @@ export function PlayPuzzleClient({
           <button
             type="button"
             onClick={handleResetPuzzle}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>最初からやり直す</span>
+            <span>やり直す</span>
           </button>
 
           <button
             type="button"
             disabled={hasReported}
             onClick={handleReportPuzzle}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
               hasReported
                 ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
             }`}
           >
             <Flag className="h-3.5 w-3.5" />
-            <span>{hasReported ? '報告済み' : '問題を報告'}</span>
+            <span>{hasReported ? '報告済み' : '報告'}</span>
           </button>
         </div>
       </div>
 
       {reportMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-800">
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-800">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
           <span>{reportMessage}</span>
         </div>
       )}
 
       {/* パズル情報ヘッダー */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -421,27 +495,27 @@ export function PlayPuzzleClient({
             <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <User className="h-3.5 w-3.5 text-slate-400" />
-                <span>製作者: {puzzle.author}</span>
+                <span>{puzzle.author}</span>
               </span>
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5 text-slate-400" />
                 <time dateTime={puzzle.createdAt}>
-                  公開日: {formatJapaneseDate(puzzle.createdAt, 'numeric')}
+                  {formatJapaneseDate(puzzle.createdAt, 'numeric')}
                 </time>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 rounded-xl bg-slate-50 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-4 rounded-lg bg-slate-50 px-3.5 py-2 text-xs">
             <div>
-              <span className="text-slate-500">プレイ人数: </span>
+              <span className="text-slate-500">プレイ </span>
               <strong className="font-bold text-slate-800">
                 {puzzle.playCount}人
               </strong>
             </div>
             <div className="h-4 w-px bg-slate-200" />
             <div>
-              <span className="text-slate-500">クリア人数: </span>
+              <span className="text-slate-500">クリア </span>
               <strong className="font-bold text-emerald-700">
                 {puzzle.clearCount}人
               </strong>

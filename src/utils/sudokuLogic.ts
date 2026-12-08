@@ -185,8 +185,7 @@ export function validateUniqueSudoku(
     return {
       status: 'invalid_duplicates',
       count: 0,
-      message:
-        '同じタテ列・ヨコ行・3×3ブロック内に重複している数字があります。赤字のマスを修正してください。',
+      message: '重複している数字があります（赤字）。',
     };
   }
 
@@ -203,8 +202,7 @@ export function validateUniqueSudoku(
       status: 'no_holes',
       count: 1,
       solution: cloneSudokuBoard(initialBoard),
-      message:
-        '空白マス（穴）が1つもありません。プレイヤーが解けるよう、少なくとも1マス以上を空白にしてください。',
+      message: '空白マスを1つ以上作ってください。',
     };
   }
 
@@ -307,8 +305,7 @@ export function validateUniqueSudoku(
     return {
       status: 'none',
       count: 0,
-      message:
-        'この盤面には解が存在しません（解の個数: 0）。数字の配置を見直してください。',
+      message: '解がありません。数字を見直してください。',
     };
   }
 
@@ -317,15 +314,14 @@ export function validateUniqueSudoku(
       status: 'unique',
       count: 1,
       solution: firstSolution,
-      message: '唯一解（解がちょうど1つ）であることが確認されました！公開可能です。',
+      message: '唯一解を確認しました。',
     };
   }
 
   return {
     status: 'multiple',
     count: solutionsCount,
-    message:
-      '解が2通り以上存在します（複数解）。唯一解になるようヒント数字を追加するか、穴を減らしてください。',
+    message: '解が複数あります。数字を増やすか穴を減らしてください。',
   };
 }
 

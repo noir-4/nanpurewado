@@ -109,7 +109,7 @@ export default async function PlayPuzzlePage({ params }: PlayPageProps) {
       <Breadcrumb items={breadcrumbs} />
       <PlayPuzzleClient
         puzzleId={id}
-        initialPuzzle={puzzle}
+        initialPuzzle={puzzle ? { ...puzzle, searchKeywords: [] } : null}
         initialLoaded={loaded}
       />
     </div>

@@ -1,4 +1,4 @@
-import { BasePuzzle } from '@/types/puzzle';
+import { BasePuzzle, PuzzleListItem } from '@/types/puzzle';
 import { getAbsoluteUrl, getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from './site';
 
 export interface BreadcrumbItem {
@@ -74,6 +74,19 @@ export function getPuzzleSummaryStats(puzzle: BasePuzzle): {
     typeLabel: 'クロスワード',
     shortSpec,
     description: `${puzzle.author}さん作のクロスワードパズル「${puzzle.title}」（${shortSpec}・プレイ人数${puzzle.playCount}人）を無料・登録不要で今すぐプレイ！URLシェアで友達や皆と一緒に楽しめます。`,
+  };
+}
+
+export function toPuzzleListItem(puzzle: BasePuzzle): PuzzleListItem {
+  return {
+    id: puzzle.id,
+    type: puzzle.type,
+    title: puzzle.title,
+    author: puzzle.author,
+    playCount: puzzle.playCount,
+    clearCount: puzzle.clearCount,
+    createdAt: puzzle.createdAt,
+    shortSpec: getPuzzleSummaryStats(puzzle).shortSpec,
   };
 }
 
