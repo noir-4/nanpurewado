@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PuzzleListItem, PuzzleType } from '@/types/puzzle';
 import {
@@ -21,7 +21,65 @@ import {
   ArrowUpDown,
   PlusCircle,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
+
+const PUZZLE_LIST_CACHE_KEY = 'nanpurewado_puzzle_list_cache_v1';
+
+function readCachedPuzzleList(): PuzzleListItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PUZZLE_LIST_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as PuzzleListItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedPuzzleList(items: PuzzleListItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PUZZLE_LIST_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+async function fetchPuzzlesFromApi(signal?: AbortSignal): Promise<PuzzleListItem[]> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    const onParentAbort = () => controller.abort();
+    signal?.addEventListener('abort', onParentAbort);
+    try {
+      const res = await fetch('/api/puzzles', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`API status ${res.status}`);
+      }
+      const json = (await res.json()) as { puzzles?: PuzzleListItem[] };
+      if (!Array.isArray(json.puzzles)) {
+        throw new Error('Invalid API payload');
+      }
+      return json.puzzles;
+    } catch (err) {
+      lastError = err;
+      if (signal?.aborted) throw err;
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+      signal?.removeEventListener('abort', onParentAbort);
+    }
+  }
+  throw lastError;
+}
 
 type SortOrder = 'newest' | 'popular' | 'cleared';
 
@@ -162,6 +220,22 @@ export function HomeClient({
   const [clearedIds, setClearedIds] = useState<Set<string>>(() => new Set());
   const [isLoading, setIsLoading] = useState(!initialLoaded);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const puzzlesCountRef = useRef(initialPuzzles.length);
+
+  useEffect(() => {
+    puzzlesCountRef.current = puzzles.length;
+  }, [puzzles.length]);
+
+  useEffect(() => {
+    if (initialLoaded) {
+      setPuzzles(initialPuzzles);
+      setIsLoading(false);
+      setLoadError(null);
+      if (initialPuzzles.length > 0) {
+        writeCachedPuzzleList(initialPuzzles);
+      }
+    }
+  }, [initialLoaded, initialPuzzles]);
 
   useEffect(() => {
     const ids = puzzles.map((p) => p.id);
@@ -177,43 +251,64 @@ export function HomeClient({
     };
   }, [puzzles]);
 
-  useEffect(() => {
-    if (initialLoaded) return;
-
-    let mounted = true;
-    async function load() {
+  const loadPuzzlesFallback = useCallback(async (signal?: AbortSignal) => {
+    setLoadError(null);
+    const cached = readCachedPuzzleList();
+    if (cached.length > 0 && puzzlesCountRef.current === 0) {
+      setPuzzles(cached);
+      puzzlesCountRef.current = cached.length;
+      setIsLoading(false);
+    } else if (puzzlesCountRef.current === 0) {
       setIsLoading(true);
-      setLoadError(null);
+    }
+
+    try {
+      let items: PuzzleListItem[];
       try {
+        items = await fetchPuzzlesFromApi(signal);
+      } catch (apiErr) {
+        if (signal?.aborted) return;
+        console.warn('API fetch failed, falling back to Firestore:', apiErr);
         const [{ puzzleRepository }, { toPuzzleListItem }] = await Promise.all([
           import('@/repositories/puzzleRepository'),
           import('@/lib/seo'),
         ]);
         const data = await puzzleRepository.getPuzzles();
-        if (mounted) {
-          setPuzzles(data.map(toPuzzleListItem));
-        }
-      } catch (err) {
-        console.error('Failed to load puzzles:', err);
-        if (mounted) {
-          setLoadError(
-            getFirebaseFriendlyError(
-              err,
-              'パズル一覧の読み込みに失敗しました。時間をおいて再度お試しください。'
-            )
-          );
-        }
-      } finally {
-        if (mounted) {
-          setIsLoading(false);
-        }
+        items = data.map(toPuzzleListItem);
+      }
+
+      if (signal?.aborted) return;
+      setPuzzles(items);
+      if (items.length > 0) {
+        writeCachedPuzzleList(items);
+      }
+      setLoadError(null);
+    } catch (err) {
+      if (signal?.aborted) return;
+      console.error('Failed to load puzzles:', err);
+      if (puzzlesCountRef.current === 0) {
+        setLoadError(
+          getFirebaseFriendlyError(
+            err,
+            'パズル一覧の読み込みに失敗しました。通信環境をご確認のうえ再度お試しください。'
+          )
+        );
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setIsLoading(false);
       }
     }
-    load();
+  }, []);
+
+  useEffect(() => {
+    if (initialLoaded) return;
+    const controller = new AbortController();
+    void loadPuzzlesFallback(controller.signal);
     return () => {
-      mounted = false;
+      controller.abort();
     };
-  }, [initialLoaded]);
+  }, [initialLoaded, loadPuzzlesFallback]);
 
   const filteredAndSortedPuzzles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -391,6 +486,14 @@ export function HomeClient({
       ) : loadError ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-8 text-center">
           <p className="text-sm font-bold text-rose-800">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadPuzzlesFallback()}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>再読み込み</span>
+          </button>
         </div>
       ) : filteredAndSortedPuzzles.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">

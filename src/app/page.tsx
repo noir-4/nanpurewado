@@ -10,6 +10,7 @@ import {
   toPuzzleListItem,
 } from '@/lib/seo';
 import { SITE_DEFAULT_TITLE, SITE_DESCRIPTION } from '@/lib/site';
+import { PuzzleListItem } from '@/types/puzzle';
 import { BookOpen, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 
 export const revalidate = 60;
@@ -43,9 +44,77 @@ const HOME_FAQS = [
   },
 ];
 
+interface LatestPuzzleSectionProps {
+  headingId: string;
+  title: string;
+  guideHref: string;
+  guideLabel: string;
+  accent: 'sky' | 'indigo';
+  items: PuzzleListItem[];
+}
+
+function LatestPuzzleSection({
+  headingId,
+  title,
+  guideHref,
+  guideLabel,
+  accent,
+  items,
+}: LatestPuzzleSectionProps) {
+  if (items.length === 0) return null;
+
+  const linkClass =
+    accent === 'sky' ? 'text-sky-700' : 'text-indigo-700';
+  const itemHoverClass =
+    accent === 'sky'
+      ? 'hover:border-sky-300 hover:text-sky-700'
+      : 'hover:border-indigo-300 hover:text-indigo-700';
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id={headingId}
+          className="text-base font-bold text-slate-900 sm:text-lg"
+        >
+          {title}
+        </h2>
+        <Link
+          href={guideHref}
+          className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline ${linkClass}`}
+        >
+          <span>{guideLabel}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={`/play/${item.id}`}
+              className={`flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition ${itemHoverClass}`}
+            >
+              <span className="truncate">{item.title}</span>
+              <span className="ml-2 shrink-0 text-[11px] font-normal text-slate-500">
+                作: {item.author}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function HomePage() {
   const { puzzles, loaded } = await getServerPuzzles();
   const puzzleListItems = puzzles.map(toPuzzleListItem);
+  const latestSudokus = puzzleListItems
+    .filter((p) => p.type === 'sudoku')
+    .slice(0, 6);
   const latestCrosswords = puzzleListItems
     .filter((p) => p.type === 'crossword')
     .slice(0, 6);
@@ -57,44 +126,23 @@ export default async function HomePage() {
 
       <HomeClient initialPuzzles={puzzleListItems} initialLoaded={loaded} />
 
-      {/* クロスワードへの内部リンク補強（初期タブがナンプレでもクロール可能にする） */}
-      {latestCrosswords.length > 0 && (
-        <section
-          aria-labelledby="latest-crosswords-heading"
-          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="latest-crosswords-heading"
-              className="text-base font-bold text-slate-900 sm:text-lg"
-            >
-              新着クロスワードパズル
-            </h2>
-            <Link
-              href="/guide/crossword"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline"
-            >
-              <span>クロスワードの作り方を見る</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {latestCrosswords.map((cw) => (
-              <li key={cw.id}>
-                <Link
-                  href={`/play/${cw.id}`}
-                  className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-700"
-                >
-                  <span className="truncate">{cw.title}</span>
-                  <span className="ml-2 shrink-0 text-[11px] font-normal text-slate-500">
-                    作: {cw.author}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <LatestPuzzleSection
+        headingId="latest-sudokus-heading"
+        title="新着ナンプレ"
+        guideHref="/guide/sudoku"
+        guideLabel="ナンプレの遊び方"
+        accent="sky"
+        items={latestSudokus}
+      />
+
+      <LatestPuzzleSection
+        headingId="latest-crosswords-heading"
+        title="新着クロスワード"
+        guideHref="/guide/crossword"
+        guideLabel="クロスワードの作り方"
+        accent="indigo"
+        items={latestCrosswords}
+      />
 
       {/* SEO & ユーザーガイド紹介セクション */}
       <section

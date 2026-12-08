@@ -42,10 +42,25 @@ function getFirestoreContext(): Promise<FirestoreContext> {
     ]);
 
     const { getApps, initializeApp } = appMod;
-    const { getFirestore } = firestore;
+    const { getFirestore, initializeFirestore } = firestore;
+
+    const resolveFirestore = (app: ReturnType<typeof initializeApp>): Firestore => {
+      if (typeof window !== 'undefined') {
+        try {
+          // モバイル回線・キャリアプロキシ環境でのWebChannelハングを防ぐため自動ロングポーリングを有効化
+          return initializeFirestore(app, {
+            experimentalAutoDetectLongPolling: true,
+          });
+        } catch {
+          // 既に初期化済みの場合は既存インスタンスを取得
+          return getFirestore(app);
+        }
+      }
+      return getFirestore(app);
+    };
 
     if (getApps().length > 0) {
-      return { db: getFirestore(getApps()[0]), firestore };
+      return { db: resolveFirestore(getApps()[0]), firestore };
     }
 
     const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -58,7 +73,7 @@ function getFirestoreContext(): Promise<FirestoreContext> {
         messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
         appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
       });
-      return { db: getFirestore(app), firestore };
+      return { db: resolveFirestore(app), firestore };
     }
 
     // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
@@ -68,7 +83,7 @@ function getFirestoreContext(): Promise<FirestoreContext> {
         const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
         if (parsed && parsed.projectId) {
           const app = initializeApp(parsed);
-          return { db: getFirestore(app), firestore };
+          return { db: resolveFirestore(app), firestore };
         }
       } catch {
         // JSON パース失敗時は後続のデフォルト初期化にフォールバック
@@ -78,7 +93,7 @@ function getFirestoreContext(): Promise<FirestoreContext> {
     try {
       // Firebase App Hosting の自動初期化フォールバック
       const app = initializeApp();
-      return { db: getFirestore(app), firestore };
+      return { db: resolveFirestore(app), firestore };
     } catch {
       firestoreContextPromise = null;
       throw new Error(

@@ -21,21 +21,40 @@ export interface ServerPuzzleResult {
 
 const NOT_FOUND_SENTINEL = 'PUZZLE_NOT_FOUND';
 
+async function withRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof Error && err.message === NOT_FOUND_SENTINEL) {
+        throw err;
+      }
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
+  }
+  throw lastError;
+}
+
 const fetchCachedPuzzles = unstable_cache(
-  async () => puzzleRepository.getPuzzles(),
+  async () => withRetry(() => puzzleRepository.getPuzzles()),
   ['server-puzzles-list'],
   { revalidate: 60 }
 );
 
 const fetchCachedPuzzleById = unstable_cache(
-  async (id: string) => {
-    const puzzle = await puzzleRepository.getPuzzleById(id);
-    if (!puzzle) {
-      // 未発見の結果はキャッシュせず、新規作成直後のアクセスを妨げないようにする
-      throw new Error(NOT_FOUND_SENTINEL);
-    }
-    return puzzle;
-  },
+  async (id: string) =>
+    withRetry(async () => {
+      const puzzle = await puzzleRepository.getPuzzleById(id);
+      if (!puzzle) {
+        // 未発見の結果はキャッシュせず、新規作成直後のアクセスを妨げないようにする
+        throw new Error(NOT_FOUND_SENTINEL);
+      }
+      return puzzle;
+    }),
   ['server-puzzle-by-id'],
   { revalidate: 60 }
 );
