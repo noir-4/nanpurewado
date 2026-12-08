@@ -320,6 +320,10 @@ export function PlayPuzzleClient({
 
   function handleResetPuzzle() {
     if (!puzzle) return;
+    if (isCleared) {
+      elapsedSecondsRef.current = 0;
+      setElapsedSeconds(0);
+    }
     setIsCleared(false);
     if (isSudokuPuzzle(puzzle)) {
       resetSudoku(puzzle.boardData);
