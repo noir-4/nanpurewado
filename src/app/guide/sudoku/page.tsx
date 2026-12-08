@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 
 const SUDOKU_FAQS = [
   {
-    question: 'ナンプレと数独（Sudoku）は違うパズルですか？',
+    question: 'ナンプレと数独は違うパズルですか？',
     answer:
       'いいえ、基本ルールは同じ9×9の論理数字パズルです。日本では「ナンプレ（ナンバープレース）」や「数独」と呼ばれています。',
   },
