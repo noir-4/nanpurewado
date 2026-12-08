@@ -70,7 +70,7 @@ function MobileFreeInputControls({
           className={`flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border text-xs font-bold transition active:scale-95 ${
             freeSubMode === 'input'
               ? 'border-sky-600 bg-sky-600 text-white'
-              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
           }`}
         >
           <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -86,7 +86,7 @@ function MobileFreeInputControls({
           className={`flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border text-xs font-bold transition active:scale-95 ${
             freeSubMode === 'hole'
               ? 'border-amber-500 bg-amber-500 text-white'
-              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
           }`}
         >
           <SquareDashed className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -98,7 +98,7 @@ function MobileFreeInputControls({
           onClick={() => onFreeInput(0)}
           aria-label="消しゴム（選択マスの数字を完全に消去）"
           title="選択マスの数字を完全に消去"
-          className="flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+          className="flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
         >
           <Eraser className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>消去</span>
@@ -117,7 +117,7 @@ function MobileFreeInputControls({
             type="button"
             onClick={() => onFreeInput(num)}
             aria-label={`${num}を入力`}
-            className="flex touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-lg leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 sm:rounded-xl sm:py-3 sm:text-xl"
+            className="flex touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-lg leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 sm:rounded-xl sm:py-3 sm:text-xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
           >
             {num}
           </button>
@@ -128,7 +128,7 @@ function MobileFreeInputControls({
         <button
           type="button"
           onClick={onResetFreeBoard}
-          className="inline-flex touch-manipulation items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+          className="inline-flex touch-manipulation items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>全マスリセット</span>
@@ -148,7 +148,7 @@ function CarveToolPanel({ onRegenerateCarveBase }: CarveToolPanelProps) {
       <button
         type="button"
         onClick={() => onRegenerateCarveBase(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-bold text-sky-700 transition hover:bg-sky-100"
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-bold text-sky-700 transition hover:bg-sky-100 dark:border-sky-900/70 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-950"
       >
         <Wand2 className="h-4 w-4" />
         <span>自動生成（穴あき）</span>
@@ -157,7 +157,7 @@ function CarveToolPanel({ onRegenerateCarveBase }: CarveToolPanelProps) {
       <button
         type="button"
         onClick={() => onRegenerateCarveBase(false)}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
         <RefreshCw className="h-4 w-4" />
         <span>完成盤面から穴あけ</span>
@@ -189,14 +189,14 @@ function DesktopFreeInputPanel({
 
   return (
     <div className="hidden space-y-3 lg:block">
-      <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1">
+      <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
         <button
           type="button"
           onClick={() => onSetFreeSubMode('input')}
           className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition ${
             freeSubMode === 'input'
               ? 'bg-sky-600 text-white'
-              : 'text-slate-600 hover:text-slate-900'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
           }`}
         >
           <PenLine className="h-3.5 w-3.5" />
@@ -208,7 +208,7 @@ function DesktopFreeInputPanel({
           className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition ${
             freeSubMode === 'hole'
               ? 'bg-amber-500 text-white'
-              : 'text-slate-600 hover:text-slate-900'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
           }`}
         >
           <SquareDashed className="h-3.5 w-3.5" />
@@ -222,7 +222,7 @@ function DesktopFreeInputPanel({
             key={n}
             type="button"
             onClick={() => onFreeInput(n)}
-            className="rounded-lg border border-slate-200 bg-slate-50 py-3 text-lg font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50"
+            className="rounded-lg border border-slate-200 bg-slate-50 py-3 text-lg font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
           >
             {n}
           </button>
@@ -236,8 +236,8 @@ function DesktopFreeInputPanel({
           onClick={() => onToggleFreeHole()}
           className={`flex items-center justify-center gap-1.5 rounded-lg border py-2.5 text-xs font-bold transition ${
             canToggleSelectedHole
-              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400'
+              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/60'
+              : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
           }`}
         >
           <SquareDashed className="h-4 w-4" />
@@ -253,7 +253,7 @@ function DesktopFreeInputPanel({
         <button
           type="button"
           onClick={() => onFreeInput(0)}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           <Eraser className="h-4 w-4" />
           <span>消去</span>
@@ -264,7 +264,7 @@ function DesktopFreeInputPanel({
         <button
           type="button"
           onClick={onResetFreeBoard}
-          className="text-xs font-semibold text-rose-600 hover:underline"
+          className="text-xs font-semibold text-rose-600 hover:underline dark:text-rose-400"
         >
           全リセット
         </button>
@@ -299,16 +299,16 @@ export function SudokuCreator({
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 左カラム：9x9盤面（スマホ・タブレット時は自由入力モードで盤面直下に1列入力UIを表示） */}
-      <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 sm:p-6 lg:col-span-7">
+      <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 sm:p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
         {/* 作成モード2タブ切り替え */}
-        <div className="mb-4 grid w-full grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1">
+        <div className="mb-4 grid w-full grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
           <button
             type="button"
             onClick={() => onSwitchMode('carve')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition ${
               mode === 'carve'
                 ? 'bg-sky-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Wand2 className="h-3.5 w-3.5" />
@@ -321,7 +321,7 @@ export function SudokuCreator({
             className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition ${
               mode === 'free'
                 ? 'bg-sky-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -329,7 +329,7 @@ export function SudokuCreator({
           </button>
         </div>
 
-        <p className="mb-3 text-center text-xs text-slate-500">
+        <p className="mb-3 text-center text-xs text-slate-500 dark:text-slate-400">
           {mode === 'carve'
             ? 'マスをタップして穴あけ・戻し'
             : freeSubMode === 'hole'
@@ -359,21 +359,21 @@ export function SudokuCreator({
       </div>
 
       {/* 右カラム：唯一解バリデーション状況 & モード別操作パネル */}
-      <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5">
+      <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="space-y-5">
           {/* 唯一解リアルタイム判定ステータス */}
           <div
             className={`rounded-xl border p-4 ${
               validation.status === 'unique'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-rose-200 bg-rose-50 text-rose-900'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
+                : 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200'
             }`}
           >
             <div className="flex items-center gap-2 text-sm font-bold">
               {validation.status === 'unique' ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600" />
+                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
               )}
               <span>
                 {validation.status === 'unique' ? '公開OK（唯一解）' : '公開不可'}
@@ -400,9 +400,9 @@ export function SudokuCreator({
         </div>
 
         {/* 公開ボタン */}
-        <div className="mt-6 border-t border-slate-100 pt-5">
+        <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
           {submitError && (
-            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200">
               {submitError}
             </div>
           )}
@@ -414,7 +414,7 @@ export function SudokuCreator({
             className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white transition ${
               validation.status === 'unique' && !isSubmitting
                 ? 'bg-sky-600 hover:bg-sky-700'
-                : 'cursor-not-allowed bg-slate-300 text-slate-500'
+                : 'cursor-not-allowed bg-slate-300 text-slate-500 dark:bg-slate-800 dark:text-slate-500'
             }`}
           >
             <Send className="h-4 w-4" />

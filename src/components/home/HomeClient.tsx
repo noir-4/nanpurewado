@@ -78,10 +78,10 @@ interface PuzzleCardProps {
 function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
   return (
     <article
-      className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition ${
+      className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition dark:bg-slate-900 ${
         isCleared
-          ? 'border-emerald-300 hover:border-emerald-400'
-          : 'border-slate-200 hover:border-slate-300'
+          ? 'border-emerald-300 hover:border-emerald-400 dark:border-emerald-700 dark:hover:border-emerald-600'
+          : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
       }`}
     >
       <div>
@@ -90,8 +90,8 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
             <span
               className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
                 puzzle.type === 'sudoku'
-                  ? 'bg-sky-50 text-sky-700'
-                  : 'bg-indigo-50 text-indigo-700'
+                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+                  : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
               }`}
             >
               {puzzle.type === 'sudoku' ? (
@@ -104,30 +104,30 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
               </span>
             </span>
             {isCleared && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />
                 <span>クリア済み</span>
               </span>
             )}
           </div>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {puzzle.shortSpec}
           </span>
         </div>
 
-        <h2 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 group-hover:text-sky-700">
+        <h2 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
           <Link href={`/play/${puzzle.id}`} className="hover:underline">
             {puzzle.title}
           </Link>
         </h2>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1">
-            <User className="h-3.5 w-3.5 text-slate-400" />
+            <User className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             <span>{puzzle.author}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             <time dateTime={puzzle.createdAt}>
               {formatJapaneseDate(puzzle.createdAt)}
             </time>
@@ -135,23 +135,29 @@ function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 border-t border-slate-100 pt-3.5">
-        <div className="mb-3 grid grid-cols-3 divide-x divide-slate-200 text-center">
+      <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+        <div className="mb-3 grid grid-cols-3 divide-x divide-slate-200 text-center dark:divide-slate-800">
           <div>
-            <div className="text-[10px] text-slate-400">プレイ人数</div>
-            <div className="mt-0.5 text-xs font-semibold text-slate-800">
+            <div className="text-[10px] text-slate-400 dark:text-slate-500">
+              プレイ人数
+            </div>
+            <div className="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
               {puzzle.playCount}人
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">クリア人数</div>
-            <div className="mt-0.5 text-xs font-semibold text-slate-800">
+            <div className="text-[10px] text-slate-400 dark:text-slate-500">
+              クリア人数
+            </div>
+            <div className="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
               {puzzle.clearCount}人
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">クリア率</div>
-            <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600">
+            <div className="text-[10px] text-slate-400 dark:text-slate-500">
+              クリア率
+            </div>
+            <div className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
               <Trophy className="h-3 w-3" />
               <span>{formatClearRate(puzzle.playCount, puzzle.clearCount)}</span>
             </div>
@@ -329,13 +335,13 @@ export function HomeClient({
   return (
     <div className="space-y-6">
       {/* ヒーローセクション */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-1">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
               ナンプレ＆クロスワード
             </h1>
-            <p className="text-xs text-slate-500 sm:text-sm">
+            <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
               作った問題はURLでシェアできます。
             </p>
           </div>
@@ -354,14 +360,14 @@ export function HomeClient({
       {/* タブ切り替え & 検索・ソートバー */}
       <section
         aria-label="パズルの絞り込みと並び替え"
-        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* 2タブ構成 */}
           <div
             role="tablist"
             aria-label="パズル種別"
-            className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:inline-grid sm:w-auto sm:gap-2"
+            className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:inline-grid sm:w-auto sm:gap-2 dark:bg-slate-800"
           >
             {(
               [
@@ -370,16 +376,16 @@ export function HomeClient({
                   label: 'ナンプレ',
                   count: sudokuCount,
                   Icon: Grid3X3,
-                  activeText: 'text-sky-700',
-                  activeBadge: 'bg-sky-50 text-sky-700',
+                  activeText: 'text-sky-700 dark:text-sky-300',
+                  activeBadge: 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
                 },
                 {
                   type: 'crossword' as const,
                   label: 'クロスワード',
                   count: crosswordCount,
                   Icon: Hash,
-                  activeText: 'text-indigo-700',
-                  activeBadge: 'bg-indigo-50 text-indigo-700',
+                  activeText: 'text-indigo-700 dark:text-indigo-300',
+                  activeBadge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
                 },
               ] as const
             ).map(({ type, label, count, Icon, activeText, activeBadge }) => {
@@ -393,15 +399,17 @@ export function HomeClient({
                   onClick={() => setActiveTab(type)}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                     isActive
-                      ? `bg-white ${activeText}`
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? `bg-white dark:bg-slate-900 ${activeText}`
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   <span>{label}</span>
                   <span
                     className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
-                      isActive ? activeBadge : 'bg-slate-200 text-slate-600'
+                      isActive
+                        ? activeBadge
+                        : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {count}
@@ -414,23 +422,23 @@ export function HomeClient({
           {/* 検索 & ソート */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1 sm:w-64">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 type="search"
                 aria-label="タイトル・製作者名で検索"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="タイトル・作者名で検索"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:bg-slate-900"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <ArrowUpDown className="h-4 w-4 shrink-0 text-slate-400" />
+              <ArrowUpDown className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
               <div
                 role="group"
                 aria-label="並び替え"
-                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1"
+                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800"
               >
                 {SORT_OPTIONS.map((option) => (
                   <button
@@ -440,8 +448,8 @@ export function HomeClient({
                     onClick={() => setSortOrder(option.value)}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3 ${
                       sortOrder === option.value
-                        ? 'bg-white text-slate-900'
-                        : 'text-slate-500 hover:text-slate-800'
+                        ? 'bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
                     {option.label}
@@ -459,28 +467,30 @@ export function HomeClient({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+              className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             />
           ))}
         </div>
       ) : loadError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-8 text-center">
-          <p className="text-sm font-bold text-rose-800">{loadError}</p>
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-8 text-center dark:border-rose-900/60 dark:bg-rose-950/40">
+          <p className="text-sm font-bold text-rose-800 dark:text-rose-200">
+            {loadError}
+          </p>
           <button
             type="button"
             onClick={() => void loadPuzzlesFallback()}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>再読み込み</span>
           </button>
         </div>
       ) : filteredAndSortedPuzzles.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-          <p className="text-base font-bold text-slate-700">
+        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-base font-bold text-slate-700 dark:text-slate-200">
             パズルが見つかりませんでした
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             検索条件を変えるか、新しく作ってみましょう。
           </p>
           <Link

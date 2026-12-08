@@ -1,8 +1,13 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900;
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900 dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-sky-800 dark:selection:text-sky-100;
     font-feature-settings: "palt";
   }
 }

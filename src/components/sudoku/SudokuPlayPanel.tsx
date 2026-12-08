@@ -43,7 +43,7 @@ function SudokuToolBar({
         className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
           !isNoteMode
             ? 'border-sky-600 bg-sky-600 text-white'
-            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
         }`}
       >
         <PenLine className="h-5 w-5" aria-hidden="true" />
@@ -58,7 +58,7 @@ function SudokuToolBar({
         className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
           isNoteMode
             ? 'border-amber-500 bg-amber-500 text-white'
-            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
         }`}
       >
         <NotebookPen className="h-5 w-5" aria-hidden="true" />
@@ -69,7 +69,7 @@ function SudokuToolBar({
         onClick={onErase}
         aria-label="消しゴム（選択マスの数字・メモを消去）"
         title="選択マスの数字・メモを消去"
-        className="flex h-11 touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+        className="flex h-11 touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
       >
         <Eraser className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -105,10 +105,10 @@ function SudokuDigitPad({
         const isComplete = remaining === 0;
 
         const colorClass = isNoteMode
-          ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
+          ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60'
           : isComplete
-            ? 'border-slate-100 bg-slate-50/60 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-slate-700'
-            : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-sky-300 hover:bg-sky-50';
+            ? 'border-slate-100 bg-slate-50/60 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-slate-700 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-600 dark:hover:border-sky-700 dark:hover:bg-sky-950/60 dark:hover:text-slate-300'
+            : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60';
 
         return (
           <button
@@ -172,7 +172,7 @@ export function SudokuPlayPanel({
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* 9x9 盤面（スマホ・タブレット時は盤面直下に1列入力UIを表示） */}
-      <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-3 sm:p-6 lg:col-span-7">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-3 sm:p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
         <SudokuGrid
           board={board}
           initialBoard={initialBoard}
@@ -201,7 +201,7 @@ export function SudokuPlayPanel({
       </div>
 
       {/* 操作パネル（PC用アイコンツールバー & 数字パッド） */}
-      <div className="hidden flex-col justify-center rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 lg:flex">
+      <div className="hidden flex-col justify-center rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 lg:flex dark:border-slate-800 dark:bg-slate-900">
         <div className="space-y-4">
           <SudokuToolBar
             isNoteMode={isNoteMode}

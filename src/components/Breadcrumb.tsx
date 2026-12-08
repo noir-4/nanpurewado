@@ -12,7 +12,7 @@ export function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
   return (
     <nav
       aria-label="パンくずリスト"
-      className={`flex flex-wrap items-center gap-1 text-xs text-slate-500 ${className}`}
+      className={`flex flex-wrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400 ${className}`}
     >
       <ol className="flex flex-wrap items-center gap-1">
         {items.map((item, index) => {
@@ -28,14 +28,14 @@ export function Breadcrumb({ items, className = '' }: BreadcrumbProps) {
               {isLast ? (
                 <span
                   aria-current="page"
-                  className="max-w-[240px] truncate font-semibold text-slate-700 sm:max-w-md"
+                  className="max-w-[240px] truncate font-semibold text-slate-700 sm:max-w-md dark:text-slate-200"
                 >
                   {item.name}
                 </span>
               ) : (
                 <Link
                   href={item.href}
-                  className="transition hover:text-sky-700 hover:underline"
+                  className="transition hover:text-sky-700 hover:underline dark:hover:text-sky-400"
                 >
                   {item.name}
                 </Link>
