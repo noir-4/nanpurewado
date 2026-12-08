@@ -508,14 +508,14 @@ export function PlayPuzzleClient({
 
           <div className="flex items-center gap-4 rounded-lg bg-slate-50 px-3.5 py-2 text-xs">
             <div>
-              <span className="text-slate-500">プレイ </span>
+              <span className="text-slate-500">プレイ人数: </span>
               <strong className="font-bold text-slate-800">
                 {puzzle.playCount}人
               </strong>
             </div>
             <div className="h-4 w-px bg-slate-200" />
             <div>
-              <span className="text-slate-500">クリア </span>
+              <span className="text-slate-500">クリア人数: </span>
               <strong className="font-bold text-emerald-700">
                 {puzzle.clearCount}人
               </strong>

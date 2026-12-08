@@ -161,9 +161,9 @@ export function SudokuPlayPanel({
         />
       </div>
 
-      {/* 操作パネル（PC用アイコンツールバー & 数字パッド + 共通クリア条件） */}
-      <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-5">
-        <div className="hidden space-y-4 lg:block">
+      {/* 操作パネル（PC用アイコンツールバー & 数字パッド） */}
+      <div className="hidden flex-col justify-center rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 lg:flex">
+        <div className="space-y-4">
           <SudokuToolBar
             isNoteMode={isNoteMode}
             onToggleNoteMode={onToggleNoteMode}
@@ -202,10 +202,6 @@ export function SudokuPlayPanel({
               );
             })}
           </div>
-        </div>
-
-        <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 lg:mt-6">
-          全マスを重複なく埋めるとクリアです。
         </div>
       </div>
     </section>

@@ -247,7 +247,7 @@ export function CrosswordInputBox({
                   key={ch}
                   type="button"
                   onClick={() => onCommitChars(ch)}
-                  className="touch-manipulation rounded-md border border-slate-200 bg-amber-50/50 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-100"
+                  className="touch-manipulation rounded-md border border-slate-200 bg-slate-50 py-1.5 text-xs font-bold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
                 >
                   {ch}
                 </button>

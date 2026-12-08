@@ -70,13 +70,13 @@ export function ClearModal({
             </div>
           </div>
           <div>
-            <div className="text-slate-500">プレイ</div>
+            <div className="text-slate-500">プレイ人数</div>
             <div className="mt-0.5 text-base font-bold text-slate-900">
               {playCount}人
             </div>
           </div>
           <div>
-            <div className="text-slate-500">クリア</div>
+            <div className="text-slate-500">クリア人数</div>
             <div className="mt-0.5 text-base font-bold text-emerald-700">
               {clearCount}人
             </div>

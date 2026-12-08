@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 const HOME_FAQS = [
   {
     question: '無料で遊べますか？',
-    answer: 'はい。プレイも問題の作成・公開も、登録不要・無料です。',
+    answer: 'はい。プレイも問題の作成・公開もすべて無料です。',
   },
   {
     question: 'ナンプレの答えは必ず1通りですか？',
@@ -108,7 +108,7 @@ export default async function HomePage() {
           このサイトについて
         </h2>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-          登録不要・無料でナンプレとクロスワードを遊んだり作ったりできるサイトです。
+          ナンプレとクロスワードを遊んだり作ったりできるサイトです。
         </p>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
