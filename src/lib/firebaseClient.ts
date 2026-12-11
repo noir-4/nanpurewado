@@ -1,88 +1,99 @@
 import type { FirebaseApp } from 'firebase/app';
+import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 
 export interface FirestoreContext {
   app: FirebaseApp;
   db: Firestore;
+  auth: Auth | null;
   firestore: typeof import('firebase/firestore');
 }
 
 let firestoreContextPromise: Promise<FirestoreContext> | null = null;
 let anonymousUidPromise: Promise<string> | null = null;
 
+function resolveFirebaseApp(
+  appMod: typeof import('firebase/app')
+): FirebaseApp {
+  const { getApps, initializeApp } = appMod;
+  if (getApps().length > 0) {
+    return getApps()[0];
+  }
+
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (apiKey) {
+    return initializeApp({
+      apiKey,
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    });
+  }
+
+  // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
+  const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
+  if (webappConfigRaw) {
+    try {
+      const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
+      if (parsed && parsed.projectId) {
+        return initializeApp(parsed);
+      }
+    } catch {
+      // JSON パース失敗時は後続のデフォルト初期化にフォールバック
+    }
+  }
+
+  try {
+    // Firebase App Hosting の自動初期化フォールバック
+    return initializeApp();
+  } catch {
+    throw new Error(
+      'Firebase の接続設定が見つかりません。ローカル環境では .env.local に NEXT_PUBLIC_FIREBASE_* を設定してください。'
+    );
+  }
+}
+
 /**
- * Firebase SDK（firebase/app, firebase/firestore）を必要になったタイミングで動的インポートして初期化する。
- * これにより、初期ページ表示時のクライアント JS バンドルから巨大な Firestore SDK を分離できる。
+ * Firebase SDK を必要になったタイミングで動的インポートして初期化する。
+ * ブラウザ環境では Firestore が認証トークンを確実に認識できるよう、
+ * 必ず firebase/auth の getAuth(app) を initializeFirestore(app) より先に登録する。
  */
 export function getFirestoreContext(): Promise<FirestoreContext> {
   if (firestoreContextPromise) return firestoreContextPromise;
 
   firestoreContextPromise = (async () => {
-    const [appMod, firestore] = await Promise.all([
+    const isBrowser = typeof window !== 'undefined';
+
+    const [appMod, authMod, firestore] = await Promise.all([
       import('firebase/app'),
+      isBrowser ? import('firebase/auth') : Promise.resolve(null),
       import('firebase/firestore'),
     ]);
 
-    const { getApps, initializeApp } = appMod;
+    const app = resolveFirebaseApp(appMod);
+
+    // Firestore 初期化より前に Auth コンポーネントを登録し、request.auth のトークン連携を保証する
+    const auth = authMod ? authMod.getAuth(app) : null;
+
     const { getFirestore, initializeFirestore } = firestore;
-
-    const resolveFirestore = (app: FirebaseApp): Firestore => {
-      if (typeof window !== 'undefined') {
-        try {
-          // モバイル回線・キャリアプロキシ環境でのWebChannelハングを防ぐため自動ロングポーリングを有効化
-          return initializeFirestore(app, {
-            experimentalAutoDetectLongPolling: true,
-          });
-        } catch {
-          // 既に初期化済みの場合は既存インスタンスを取得
-          return getFirestore(app);
-        }
-      }
-      return getFirestore(app);
-    };
-
-    if (getApps().length > 0) {
-      const app = getApps()[0];
-      return { app, db: resolveFirestore(app), firestore };
-    }
-
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (apiKey) {
-      const app = initializeApp({
-        apiKey,
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-      });
-      return { app, db: resolveFirestore(app), firestore };
-    }
-
-    // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
-    const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
-    if (webappConfigRaw) {
+    let db: Firestore;
+    if (isBrowser) {
       try {
-        const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
-        if (parsed && parsed.projectId) {
-          const app = initializeApp(parsed);
-          return { app, db: resolveFirestore(app), firestore };
-        }
+        // モバイル回線・キャリアプロキシ環境でのWebChannelハングを防ぐため自動ロングポーリングを有効化
+        db = initializeFirestore(app, {
+          experimentalAutoDetectLongPolling: true,
+        });
       } catch {
-        // JSON パース失敗時は後続のデフォルト初期化にフォールバック
+        // 既に初期化済みの場合は既存インスタンスを取得
+        db = getFirestore(app);
       }
+    } else {
+      db = getFirestore(app);
     }
 
-    try {
-      // Firebase App Hosting の自動初期化フォールバック
-      const app = initializeApp();
-      return { app, db: resolveFirestore(app), firestore };
-    } catch {
-      firestoreContextPromise = null;
-      throw new Error(
-        'Firebase の接続設定が見つかりません。ローカル環境では .env.local に NEXT_PUBLIC_FIREBASE_* を設定してください。'
-      );
-    }
+    return { app, db, auth, firestore };
   })().catch((err) => {
     firestoreContextPromise = null;
     throw err;
@@ -92,8 +103,9 @@ export function getFirestoreContext(): Promise<FirestoreContext> {
 }
 
 /**
- * パズル作成時のみ Firebase 匿名認証を遅延初期化して端末固有の UID を取得する。
- * authStateReady() を待つことで、リロード時に既存の匿名ユーザーを確実に復元する。
+ * パズル作成時に Firebase 匿名認証を完了して端末固有の UID を取得する。
+ * authStateReady() と getIdToken() を待つことで、既存ユーザーの復元と
+ * Firestore リクエストへの認証トークン付与を確実にする。
  */
 export function ensureAnonymousUid(): Promise<string> {
   if (typeof window === 'undefined') {
@@ -104,17 +116,23 @@ export function ensureAnonymousUid(): Promise<string> {
   if (anonymousUidPromise) return anonymousUidPromise;
 
   anonymousUidPromise = (async () => {
-    const [{ app }, authMod] = await Promise.all([
+    const [{ auth }, authMod] = await Promise.all([
       getFirestoreContext(),
       import('firebase/auth'),
     ]);
-    const auth = authMod.getAuth(app);
-    await auth.authStateReady();
-    if (auth.currentUser) {
-      return auth.currentUser.uid;
+    if (!auth) {
+      throw new Error('Firebase Auth の初期化に失敗しました。');
     }
-    const credential = await authMod.signInAnonymously(auth);
-    return credential.user.uid;
+
+    await auth.authStateReady();
+    let user = auth.currentUser;
+    if (!user) {
+      const credential = await authMod.signInAnonymously(auth);
+      user = credential.user;
+    }
+
+    await user.getIdToken();
+    return user.uid;
   })().catch((err) => {
     anonymousUidPromise = null;
     throw err;

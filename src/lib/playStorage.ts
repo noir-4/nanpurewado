@@ -14,14 +14,6 @@ export interface SavedPlayProgress {
   isCleared: boolean;
 }
 
-export interface CreatedPuzzleRecord {
-  id: string;
-  type: PuzzleType;
-  title: string;
-  author: string;
-  createdAt: string;
-}
-
 export interface SavedSudokuDraft {
   mode: 'carve' | 'free';
   freeSubMode: 'input' | 'hole';
@@ -52,9 +44,7 @@ const PLAYED_KEY_PREFIX = 'nanpurewado_played_';
 const CLEARED_KEY_PREFIX = 'nanpurewado_cleared_';
 const REPORTED_KEY_PREFIX = 'nanpurewado_reported_';
 const PUZZLE_LIST_CACHE_KEY = 'nanpurewado_puzzle_list_cache_v1';
-const CREATED_PUZZLES_KEY = 'nanpurewado_created_puzzles_v1';
 const CREATE_DRAFT_KEY = 'nanpurewado_create_draft_v1';
-const MAX_CREATED_HISTORY = 100;
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined';
@@ -190,23 +180,6 @@ export function getClearedPuzzleIds(puzzleIds: string[]): Set<string> {
     }
   }
   return cleared;
-}
-
-export function loadCreatedPuzzles(): CreatedPuzzleRecord[] {
-  const parsed = readJsonStorage<unknown>(CREATED_PUZZLES_KEY);
-  return Array.isArray(parsed) ? (parsed as CreatedPuzzleRecord[]) : [];
-}
-
-export function addCreatedPuzzle(record: CreatedPuzzleRecord): void {
-  const prev = loadCreatedPuzzles().filter((item) => item.id !== record.id);
-  writeJsonStorage(
-    CREATED_PUZZLES_KEY,
-    [record, ...prev].slice(0, MAX_CREATED_HISTORY)
-  );
-}
-
-export function getCreatedPuzzleIds(): Set<string> {
-  return new Set(loadCreatedPuzzles().map((item) => item.id));
 }
 
 export function loadCreateDraft(): SavedCreateDraft | null {

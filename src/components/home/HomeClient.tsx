@@ -5,10 +5,8 @@ import Link from 'next/link';
 import { PuzzleListItem, PuzzleType } from '@/types/puzzle';
 import { getFirebaseFriendlyError } from '@/lib/formatters';
 import {
-  CreatedPuzzleRecord,
   getClearedPuzzleIds,
   loadCachedPuzzleList,
-  loadCreatedPuzzles,
   saveCachedPuzzleList,
 } from '@/lib/playStorage';
 import { AdBanner } from '@/components/AdBanner';
@@ -67,43 +65,12 @@ export function HomeClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [onlyUncleared, setOnlyUncleared] = useState(false);
-  const [onlyMine, setOnlyMine] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [puzzles, setPuzzles] = useState<PuzzleListItem[]>(initialPuzzles);
   const [clearedIds, setClearedIds] = useState<Set<string>>(() => new Set());
-  const [createdRecords, setCreatedRecords] = useState<CreatedPuzzleRecord[]>(
-    []
-  );
   const [isLoading, setIsLoading] = useState(!initialLoaded);
   const [loadError, setLoadError] = useState<string | null>(null);
   const puzzlesCountRef = useRef(initialPuzzles.length);
-
-  const createdIds = useMemo(
-    () => new Set(createdRecords.map((item) => item.id)),
-    [createdRecords]
-  );
-
-  // 投稿直後に60秒ISRキャッシュ未反映でも「自分の投稿」から見返せるようローカル履歴を補完マージ
-  const mergedPuzzles = useMemo(() => {
-    if (createdRecords.length === 0) return puzzles;
-    const existingIds = new Set(puzzles.map((p) => p.id));
-    const localOnly: PuzzleListItem[] = [];
-    for (const rec of createdRecords) {
-      if (!existingIds.has(rec.id)) {
-        localOnly.push({
-          id: rec.id,
-          type: rec.type,
-          title: rec.title,
-          author: rec.author,
-          playCount: 0,
-          clearCount: 0,
-          createdAt: rec.createdAt,
-          shortSpec: rec.type === 'sudoku' ? '9×9 唯一解' : 'クロスワード',
-        });
-      }
-    }
-    return localOnly.length > 0 ? [...localOnly, ...puzzles] : puzzles;
-  }, [puzzles, createdRecords]);
 
   useEffect(() => {
     puzzlesCountRef.current = puzzles.length;
@@ -121,20 +88,7 @@ export function HomeClient({
   }, [initialLoaded, initialPuzzles]);
 
   useEffect(() => {
-    const syncCreated = () => {
-      setCreatedRecords(loadCreatedPuzzles());
-    };
-    syncCreated();
-    window.addEventListener('focus', syncCreated);
-    window.addEventListener('storage', syncCreated);
-    return () => {
-      window.removeEventListener('focus', syncCreated);
-      window.removeEventListener('storage', syncCreated);
-    };
-  }, []);
-
-  useEffect(() => {
-    const ids = mergedPuzzles.map((p) => p.id);
+    const ids = puzzles.map((p) => p.id);
     const syncCleared = () => {
       setClearedIds(getClearedPuzzleIds(ids));
     };
@@ -145,11 +99,11 @@ export function HomeClient({
       window.removeEventListener('focus', syncCleared);
       window.removeEventListener('storage', syncCleared);
     };
-  }, [mergedPuzzles]);
+  }, [puzzles]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeTab, searchQuery, sortOrder, onlyUncleared, onlyMine]);
+  }, [activeTab, searchQuery, sortOrder, onlyUncleared]);
 
   const loadPuzzlesFallback = useCallback(async (signal?: AbortSignal) => {
     setLoadError(null);
@@ -213,10 +167,9 @@ export function HomeClient({
   const filteredAndSortedPuzzles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const filtered = mergedPuzzles.filter((puzzle) => {
+    const filtered = puzzles.filter((puzzle) => {
       if (puzzle.type !== activeTab) return false;
       if (onlyUncleared && clearedIds.has(puzzle.id)) return false;
-      if (onlyMine && !createdIds.has(puzzle.id)) return false;
       if (!q) return true;
       return (
         puzzle.title.toLowerCase().includes(q) ||
@@ -236,16 +189,7 @@ export function HomeClient({
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [
-    mergedPuzzles,
-    activeTab,
-    searchQuery,
-    sortOrder,
-    onlyUncleared,
-    onlyMine,
-    clearedIds,
-    createdIds,
-  ]);
+  }, [puzzles, activeTab, searchQuery, sortOrder, onlyUncleared, clearedIds]);
 
   const visiblePuzzles = useMemo(
     () => filteredAndSortedPuzzles.slice(0, visibleCount),
@@ -258,19 +202,12 @@ export function HomeClient({
   );
 
   const sudokuCount = useMemo(
-    () => mergedPuzzles.filter((p) => p.type === 'sudoku').length,
-    [mergedPuzzles]
+    () => puzzles.filter((p) => p.type === 'sudoku').length,
+    [puzzles]
   );
   const crosswordCount = useMemo(
-    () => mergedPuzzles.filter((p) => p.type === 'crossword').length,
-    [mergedPuzzles]
-  );
-  const myTabCount = useMemo(
-    () =>
-      mergedPuzzles.filter(
-        (p) => p.type === activeTab && createdIds.has(p.id)
-      ).length,
-    [mergedPuzzles, activeTab, createdIds]
+    () => puzzles.filter((p) => p.type === 'crossword').length,
+    [puzzles]
   );
 
   return (
@@ -306,15 +243,12 @@ export function HomeClient({
         searchQuery={searchQuery}
         sortOrder={sortOrder}
         onlyUncleared={onlyUncleared}
-        onlyMine={onlyMine}
-        myTabCount={myTabCount}
         totalFilteredCount={filteredAndSortedPuzzles.length}
         visibleCount={visiblePuzzles.length}
         onSelectTab={setActiveTab}
         onChangeSearch={setSearchQuery}
         onChangeSort={setSortOrder}
         onToggleOnlyUncleared={() => setOnlyUncleared((prev) => !prev)}
-        onToggleOnlyMine={() => setOnlyMine((prev) => !prev)}
       />
 
       {/* パズルカード一覧 */}
@@ -344,25 +278,20 @@ export function HomeClient({
       ) : filteredAndSortedPuzzles.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
           <p className="text-base font-bold text-slate-700 dark:text-slate-200">
-            {onlyMine
-              ? 'この端末で投稿したパズルはまだありません'
-              : onlyUncleared
-                ? '未クリアのパズルはありません'
-                : 'パズルが見つかりませんでした'}
+            {onlyUncleared
+              ? '未クリアのパズルはありません'
+              : 'パズルが見つかりませんでした'}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {onlyMine
-              ? 'パズルを作成・公開すると、ここからプレイ人数やクリア人数を確認できます。'
-              : onlyUncleared
-                ? '条件に一致するパズルはすべてクリア済みです。'
-                : '検索条件を変えるか、新しく作ってみましょう。'}
+            {onlyUncleared
+              ? '条件に一致するパズルはすべてクリア済みです。'
+              : '検索条件を変えるか、新しく作ってみましょう。'}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {(onlyMine || onlyUncleared || searchQuery.trim() !== '') && (
+            {(onlyUncleared || searchQuery.trim() !== '') && (
               <button
                 type="button"
                 onClick={() => {
-                  setOnlyMine(false);
                   setOnlyUncleared(false);
                   setSearchQuery('');
                 }}
@@ -388,7 +317,6 @@ export function HomeClient({
                 <PuzzleCard
                   puzzle={puzzle}
                   isCleared={clearedIds.has(puzzle.id)}
-                  isMine={createdIds.has(puzzle.id)}
                 />
 
                 {/* インフィード広告プレースホルダー（2件目の直後、または一覧末尾に1枠以上表示） */}

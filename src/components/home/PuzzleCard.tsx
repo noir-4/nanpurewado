@@ -10,7 +10,6 @@ import {
   Grid3X3,
   Hash,
   Play,
-  Sparkles,
   Trophy,
   User,
 } from 'lucide-react';
@@ -18,10 +17,9 @@ import {
 export interface PuzzleCardProps {
   puzzle: PuzzleListItem;
   isCleared: boolean;
-  isMine: boolean;
 }
 
-export function PuzzleCard({ puzzle, isCleared, isMine }: PuzzleCardProps) {
+export function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
   return (
     <article
       className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition dark:bg-slate-900 ${
@@ -49,12 +47,6 @@ export function PuzzleCard({ puzzle, isCleared, isMine }: PuzzleCardProps) {
                 {puzzle.type === 'sudoku' ? 'ナンプレ' : 'クロスワード'}
               </span>
             </span>
-            {isMine && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
-                <Sparkles className="h-3 w-3" />
-                <span>自分の投稿</span>
-              </span>
-            )}
             {isCleared && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />

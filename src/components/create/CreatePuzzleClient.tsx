@@ -13,7 +13,6 @@ import { cloneSudokuBoard, validateUniqueSudoku } from '@/utils/sudokuLogic';
 import { validateCrosswordCreation } from '@/utils/crosswordLogic';
 import { checkNgWords } from '@/utils/ngWords';
 import { getErrorCode, getFirebaseFriendlyError } from '@/lib/formatters';
-import { addCreatedPuzzle } from '@/lib/playStorage';
 import { useSudokuCreator } from '@/hooks/useSudokuCreator';
 import { useCrosswordCreator } from '@/hooks/useCrosswordCreator';
 import { useCreateDraft } from '@/hooks/useCreateDraft';
@@ -43,11 +42,15 @@ export function CreatePuzzleClient() {
   const [dailyQuota, setDailyQuota] = useState<DailyPostQuotaStatus | null>(
     null
   );
+  const [isLoadingQuota, setIsLoadingQuota] = useState(true);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
 
   const isDailyLimitReached = dailyQuota !== null && dailyQuota.remaining <= 0;
 
   useEffect(() => {
     let active = true;
+    setIsLoadingQuota(true);
+    setQuotaError(null);
     (async () => {
       try {
         const { puzzleRepository } = await import(
@@ -58,8 +61,19 @@ export function CreatePuzzleClient() {
           setDailyQuota(status);
         }
       } catch (err) {
-        // 匿名認証未有効化やオフライン時は画面表示をブロックせず投稿時にエラー表示する
         console.warn('Failed to fetch daily post quota:', err);
+        if (active) {
+          setQuotaError(
+            getFirebaseFriendlyError(
+              err,
+              '本日の投稿枠を確認できませんでした。'
+            )
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoadingQuota(false);
+        }
       }
     })();
     return () => {
@@ -130,13 +144,6 @@ export function CreatePuzzleClient() {
         '@/repositories/puzzleRepository'
       );
       const created = await puzzleRepository.createPuzzle(input);
-      addCreatedPuzzle({
-        id: created.id,
-        type: created.type,
-        title: created.title,
-        author: created.author,
-        createdAt: created.createdAt,
-      });
       clearAfterPublish();
       router.push(`/play/${created.id}`);
     } catch (err) {
@@ -280,7 +287,7 @@ export function CreatePuzzleClient() {
             パズルを作る
           </h1>
 
-          {dailyQuota && (
+          {dailyQuota ? (
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
                 isDailyLimitReached
@@ -292,8 +299,18 @@ export function CreatePuzzleClient() {
                 ? `本日の投稿上限（${dailyQuota.limit}問）に到達`
                 : `本日の残り投稿枠：${dailyQuota.remaining} / ${dailyQuota.limit}問`}
             </span>
-          )}
+          ) : isLoadingQuota ? (
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500">
+              本日の投稿枠を確認中...
+            </span>
+          ) : null}
         </div>
+
+        {quotaError && !dailyQuota && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-200">
+            {quotaError}
+          </div>
+        )}
 
         {isDailyLimitReached && (
           <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200">

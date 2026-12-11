@@ -8,7 +8,6 @@ import {
   Grid3X3,
   Hash,
   Search,
-  Sparkles,
 } from 'lucide-react';
 
 export type SortOrder = 'newest' | 'popular' | 'cleared';
@@ -26,15 +25,12 @@ export interface HomeFilterBarProps {
   searchQuery: string;
   sortOrder: SortOrder;
   onlyUncleared: boolean;
-  onlyMine: boolean;
-  myTabCount: number;
   totalFilteredCount: number;
   visibleCount: number;
   onSelectTab: (tab: PuzzleType) => void;
   onChangeSearch: (value: string) => void;
   onChangeSort: (order: SortOrder) => void;
   onToggleOnlyUncleared: () => void;
-  onToggleOnlyMine: () => void;
 }
 
 export function HomeFilterBar({
@@ -44,15 +40,12 @@ export function HomeFilterBar({
   searchQuery,
   sortOrder,
   onlyUncleared,
-  onlyMine,
-  myTabCount,
   totalFilteredCount,
   visibleCount,
   onSelectTab,
   onChangeSearch,
   onChangeSort,
   onToggleOnlyUncleared,
-  onToggleOnlyMine,
 }: HomeFilterBarProps) {
   return (
     <section
@@ -159,7 +152,7 @@ export function HomeFilterBar({
         </div>
       </div>
 
-      {/* 絞り込みチップ（未クリアのみ / 自分の投稿） & 件数表示 */}
+      {/* 絞り込みチップ（未クリアのみ） & 件数表示 */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
@@ -178,25 +171,6 @@ export function HomeFilterBar({
             }`}
           >
             <span>未クリアのみ</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={onlyMine}
-            onClick={onToggleOnlyMine}
-            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
-              onlyMine
-                ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
-                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            <span>自分の投稿</span>
-            {myTabCount > 0 && (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] leading-none font-bold text-amber-800 dark:bg-amber-900/70 dark:text-amber-200">
-                {myTabCount}
-              </span>
-            )}
           </button>
         </div>
 

@@ -201,10 +201,8 @@ export const puzzleRepository = {
    * 現在の端末（匿名ユーザー）の本日の投稿回数・残り回数を取得する（JST基準・ナンプレ/クロスワード合算）
    */
   async getDailyPostQuota(): Promise<DailyPostQuotaStatus> {
-    const [uid, { db, firestore }] = await Promise.all([
-      ensureAnonymousUid(),
-      getFirestoreContext(),
-    ]);
+    const uid = await ensureAnonymousUid();
+    const { db, firestore } = await getFirestoreContext();
     const { doc, getDoc } = firestore;
     const snap = await getDoc(doc(db, USER_POST_QUOTAS_COLLECTION, uid));
 
@@ -259,10 +257,8 @@ export const puzzleRepository = {
         ? { ...baseMeta, type: 'sudoku', boardData: input.boardData }
         : { ...baseMeta, type: 'crossword', boardData: input.boardData };
 
-    const [uid, { db, firestore }] = await Promise.all([
-      ensureAnonymousUid(),
-      getFirestoreContext(),
-    ]);
+    const uid = await ensureAnonymousUid();
+    const { db, firestore } = await getFirestoreContext();
     const { doc, runTransaction, serverTimestamp } = firestore;
     const serialized = serializePuzzle(newPuzzle);
     const puzzleRef = doc(db, getCollectionName(input.type), newPuzzle.id);

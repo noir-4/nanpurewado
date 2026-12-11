@@ -47,9 +47,14 @@ export function getFirebaseFriendlyError(
 
   if (
     code === 'auth/operation-not-allowed' ||
-    code === 'auth/admin-restricted-operation'
+    code === 'auth/admin-restricted-operation' ||
+    code === 'auth/configuration-not-found'
   ) {
-    return '匿名認証が有効になっていないため投稿できません。Firebase コンソールで匿名ログインを有効にしてください。';
+    return '匿名認証が有効になっていないため利用できません。Firebase コンソール（Authentication → Sign-in method）で匿名ログインを有効にしてください。';
+  }
+
+  if (code === 'auth/unauthorized-domain') {
+    return 'このドメインは Firebase Authentication の承認済みドメインに登録されていません。Firebase コンソールでドメインを追加してください。';
   }
 
   if (code === 'permission-denied') {
