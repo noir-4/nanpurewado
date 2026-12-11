@@ -7,8 +7,10 @@ service cloud.firestore {
       // 誰でも閲覧できる
       allow read: if true;
 
-      // 新規作成：ナンプレ形式で、カウンターが0のものだけ許可
-      allow create: if isValidNewPuzzle(puzzleId, 'sudoku');
+      // 新規作成：匿名認証済み・ナンプレ形式・1日10問（合算）上限内のトランザクションのみ許可
+      allow create: if request.auth != null
+                    && isValidNewPuzzle(puzzleId, 'sudoku')
+                    && isValidDailyQuotaIncrement(puzzleId, 'sudoku');
 
       // 更新：playCount / clearCount の +1、または reportCount が 2未満のときの +1 のみ許可
       allow update: if isSingleCounterIncrement();
@@ -21,14 +23,34 @@ service cloud.firestore {
       // 誰でも閲覧できる
       allow read: if true;
 
-      // 新規作成：クロスワード形式で、カウンターが0のものだけ許可
-      allow create: if isValidNewPuzzle(puzzleId, 'crossword');
+      // 新規作成：匿名認証済み・クロスワード形式・1日10問（合算）上限内のトランザクションのみ許可
+      allow create: if request.auth != null
+                    && isValidNewPuzzle(puzzleId, 'crossword')
+                    && isValidDailyQuotaIncrement(puzzleId, 'crossword');
 
       // 更新：playCount / clearCount の +1、または reportCount が 2未満のときの +1 のみ許可
       allow update: if isSingleCounterIncrement();
 
       // 削除：3回目の通報で reported_puzzles へ移動するトランザクション時のみ許可
       allow delete: if canMoveToReported(puzzleId);
+    }
+
+    match /user_post_quotas/{uid} {
+      // 自分の日次投稿カウンターのみ閲覧可能
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // 初回投稿時のみ作成許可（count = 1、サーバー時刻一致）
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && isValidQuotaCreate();
+
+      // 2回目以降の投稿時のみ更新許可（同日JSTは上限10まで+1、日付が変われば1にリセット）
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && isValidQuotaUpdate();
+
+      // カウンター削除によるリセットは禁止
+      allow delete: if false;
     }
 
     match /reported_puzzles/{puzzleId} {
@@ -116,6 +138,71 @@ service cloud.firestore {
           && d.createdAt == src.createdAt
           && d.boardData == src.boardData
           && d.reportedAt is string;
+    }
+
+    function isSameJstDay(t1, t2) {
+      return (t1 + duration.value(9, 'h')).date()
+          == (t2 + duration.value(9, 'h')).date();
+    }
+
+    function isValidQuotaPayload(d) {
+      return d.keys().hasOnly([
+               'count', 'lastPostedAt', 'lastPuzzleId', 'lastPuzzleType'
+             ])
+          && d.count is int
+          && d.count >= 1
+          && d.count <= 10
+          && d.lastPostedAt == request.time
+          && d.lastPuzzleId is string
+          && d.lastPuzzleId.size() > 0
+          && d.lastPuzzleId.size() <= 100
+          && (d.lastPuzzleType == 'sudoku' || d.lastPuzzleType == 'crossword');
+    }
+
+    function isValidQuotaTransition(prev, after) {
+      return prev.lastPostedAt is timestamp
+          && (
+               (isSameJstDay(prev.lastPostedAt, request.time)
+                 && prev.count is int
+                 && prev.count >= 1
+                 && prev.count < 10
+                 && after.count == prev.count + 1)
+            || (!isSameJstDay(prev.lastPostedAt, request.time)
+                 && after.count == 1)
+             );
+    }
+
+    function isValidQuotaCreate() {
+      let d = request.resource.data;
+      return isValidQuotaPayload(d)
+          && d.count == 1;
+    }
+
+    function isValidQuotaUpdate() {
+      return isValidQuotaPayload(request.resource.data)
+          && isValidQuotaTransition(resource.data, request.resource.data);
+    }
+
+    function isValidDailyQuotaIncrement(puzzleId, expectedType) {
+      let quotaPath = /databases/$(database)/documents/user_post_quotas/$(request.auth.uid);
+      return existsAfter(quotaPath)
+          && isValidDailyQuotaAfter(
+               quotaPath,
+               getAfter(quotaPath).data,
+               puzzleId,
+               expectedType
+             );
+    }
+
+    function isValidDailyQuotaAfter(quotaPath, after, puzzleId, expectedType) {
+      return after.lastPostedAt == request.time
+          && after.lastPuzzleId == puzzleId
+          && after.lastPuzzleType == expectedType
+          && (
+               (!exists(quotaPath) && after.count == 1)
+            || (exists(quotaPath)
+                 && isValidQuotaTransition(get(quotaPath).data, after))
+             );
     }
   }
 }

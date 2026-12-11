@@ -14,6 +14,7 @@ import {
   syncCluesWithWords,
   validateCrosswordCreation,
 } from '@/utils/crosswordLogic';
+import type { SavedCrosswordDraft } from '@/lib/playStorage';
 
 const SAMPLE_CROSSWORD_GRID: CrosswordCell[][] = [
   [
@@ -259,6 +260,62 @@ export function useCrosswordCreator() {
     };
   }, [rows, cols, numbered.grid, acrossClues, downClues]);
 
+  const restoreDraft = useCallback((draft: SavedCrosswordDraft): boolean => {
+    if (
+      typeof draft.rows !== 'number' ||
+      typeof draft.cols !== 'number' ||
+      !Array.isArray(draft.rawGrid) ||
+      draft.rawGrid.length !== draft.rows ||
+      draft.rawGrid[0]?.length !== draft.cols
+    ) {
+      return false;
+    }
+    const clampedR = Math.max(3, Math.min(15, draft.rows));
+    const clampedC = Math.max(3, Math.min(15, draft.cols));
+    const restoredGrid: CrosswordCell[][] = draft.rawGrid
+      .slice(0, clampedR)
+      .map((row) =>
+        row.slice(0, clampedC).map((cell) => ({
+          isBlack: Boolean(cell?.isBlack),
+          char: cell?.isBlack ? '' : normalizeKatakanaChar(cell?.char ?? ''),
+        }))
+      );
+    setRows(clampedR);
+    setCols(clampedC);
+    setRawGrid(restoredGrid);
+    setSelected({ r: 0, c: 0 });
+    setDraftText('');
+    setAcrossClues(
+      Array.isArray(draft.acrossClues)
+        ? draft.acrossClues.map((c) => ({
+            number: Number(c.number),
+            text: String(c.text ?? ''),
+          }))
+        : []
+    );
+    setDownClues(
+      Array.isArray(draft.downClues)
+        ? draft.downClues.map((c) => ({
+            number: Number(c.number),
+            text: String(c.text ?? ''),
+          }))
+        : []
+    );
+    return true;
+  }, []);
+
+  const resetDraft = useCallback(() => {
+    setRows(4);
+    setCols(4);
+    setRawGrid(createEmptyCrosswordGrid(4, 4));
+    setSelected({ r: 0, c: 0 });
+    setToolMode('char');
+    setDirection('across');
+    setDraftText('');
+    setAcrossClues([]);
+    setDownClues([]);
+  }, []);
+
   return {
     rows,
     cols,
@@ -286,5 +343,7 @@ export function useCrosswordCreator() {
     updateAcrossClue,
     updateDownClue,
     buildBoardData,
+    restoreDraft,
+    resetDraft,
   };
 }

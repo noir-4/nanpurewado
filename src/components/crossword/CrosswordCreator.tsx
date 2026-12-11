@@ -133,6 +133,7 @@ export interface CrosswordCreatorProps {
   validation: { valid: boolean; message: string };
   submitError: string | null;
   isSubmitting: boolean;
+  isDailyLimitReached: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onResize: (newRows: number, newCols: number) => void;
   onLoadTemplate: () => void;
@@ -164,6 +165,7 @@ export function CrosswordCreator({
   validation,
   submitError,
   isSubmitting,
+  isDailyLimitReached,
   inputRef,
   onResize,
   onLoadTemplate,
@@ -443,17 +445,21 @@ export function CrosswordCreator({
 
             <button
               type="button"
-              disabled={isSubmitting || !validation.valid}
+              disabled={isSubmitting || isDailyLimitReached || !validation.valid}
               onClick={onPublish}
               className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white transition ${
-                validation.valid && !isSubmitting
+                validation.valid && !isSubmitting && !isDailyLimitReached
                   ? 'bg-indigo-600 hover:bg-indigo-700'
                   : 'cursor-not-allowed bg-slate-300 text-slate-500 dark:bg-slate-800 dark:text-slate-500'
               }`}
             >
               <Send className="h-4 w-4" />
               <span>
-                {isSubmitting ? '公開中...' : 'クロスワードを公開'}
+                {isSubmitting
+                  ? '公開中...'
+                  : isDailyLimitReached
+                    ? '本日の投稿上限に達しました'
+                    : 'クロスワードを公開'}
               </span>
             </button>
           </div>

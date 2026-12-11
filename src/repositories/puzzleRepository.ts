@@ -6,11 +6,55 @@ import {
   SudokuBoardData,
 } from '@/types/puzzle';
 import { generateSearchKeywords } from '@/utils/ngram';
-import type { Firestore } from 'firebase/firestore';
+import {
+  ensureAnonymousUid,
+  getFirestoreContext,
+  type FirestoreContext,
+} from '@/lib/firebaseClient';
+import type { Timestamp } from 'firebase/firestore';
 
 export const REPORT_HIDE_THRESHOLD = 3;
 
+export const DAILY_POST_LIMIT = 10;
+
 export const REPORTED_PUZZLES_COLLECTION = 'reported_puzzles';
+
+export const USER_POST_QUOTAS_COLLECTION = 'user_post_quotas';
+
+export interface DailyPostQuotaStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+}
+
+export class DailyPostLimitError extends Error {
+  readonly code = 'daily-post-limit-exceeded';
+
+  constructor(limit: number = DAILY_POST_LIMIT) {
+    super(
+      `本日の投稿上限（1日${limit}問まで）に達しました。日本時間の0時以降にまた投稿できます。`
+    );
+    this.name = 'DailyPostLimitError';
+  }
+}
+
+const jstDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function isSameJstDate(a: Date, b: Date): boolean {
+  return jstDateFormatter.format(a) === jstDateFormatter.format(b);
+}
+
+interface UserPostQuotaDoc {
+  count?: number;
+  lastPostedAt?: Timestamp;
+  lastPuzzleId?: string;
+  lastPuzzleType?: PuzzleType;
+}
 
 export const PUZZLE_COLLECTIONS: Record<PuzzleType, string> = {
   sudoku: 'sudoku_puzzles',
@@ -19,93 +63,6 @@ export const PUZZLE_COLLECTIONS: Record<PuzzleType, string> = {
 
 function getCollectionName(type: PuzzleType): string {
   return PUZZLE_COLLECTIONS[type];
-}
-
-interface FirestoreContext {
-  db: Firestore;
-  firestore: typeof import('firebase/firestore');
-}
-
-let firestoreContextPromise: Promise<FirestoreContext> | null = null;
-
-/**
- * Firebase SDK（firebase/app, firebase/firestore）を必要になったタイミングで動的インポートして初期化する。
- * これにより、初期ページ表示時のクライアント JS バンドルから巨大な Firestore SDK を分離できる。
- */
-function getFirestoreContext(): Promise<FirestoreContext> {
-  if (firestoreContextPromise) return firestoreContextPromise;
-
-  firestoreContextPromise = (async () => {
-    const [appMod, firestore] = await Promise.all([
-      import('firebase/app'),
-      import('firebase/firestore'),
-    ]);
-
-    const { getApps, initializeApp } = appMod;
-    const { getFirestore, initializeFirestore } = firestore;
-
-    const resolveFirestore = (app: ReturnType<typeof initializeApp>): Firestore => {
-      if (typeof window !== 'undefined') {
-        try {
-          // モバイル回線・キャリアプロキシ環境でのWebChannelハングを防ぐため自動ロングポーリングを有効化
-          return initializeFirestore(app, {
-            experimentalAutoDetectLongPolling: true,
-          });
-        } catch {
-          // 既に初期化済みの場合は既存インスタンスを取得
-          return getFirestore(app);
-        }
-      }
-      return getFirestore(app);
-    };
-
-    if (getApps().length > 0) {
-      return { db: resolveFirestore(getApps()[0]), firestore };
-    }
-
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (apiKey) {
-      const app = initializeApp({
-        apiKey,
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-      });
-      return { db: resolveFirestore(app), firestore };
-    }
-
-    // Firebase App Hosting がサーバー/ビルド時に注入する FIREBASE_WEBAPP_CONFIG を明示的に読み込む
-    const webappConfigRaw = process.env.FIREBASE_WEBAPP_CONFIG;
-    if (webappConfigRaw) {
-      try {
-        const parsed = JSON.parse(webappConfigRaw) as Record<string, string>;
-        if (parsed && parsed.projectId) {
-          const app = initializeApp(parsed);
-          return { db: resolveFirestore(app), firestore };
-        }
-      } catch {
-        // JSON パース失敗時は後続のデフォルト初期化にフォールバック
-      }
-    }
-
-    try {
-      // Firebase App Hosting の自動初期化フォールバック
-      const app = initializeApp();
-      return { db: resolveFirestore(app), firestore };
-    } catch {
-      firestoreContextPromise = null;
-      throw new Error(
-        'Firebase の接続設定が見つかりません。ローカル環境では .env.local に NEXT_PUBLIC_FIREBASE_* を設定してください。'
-      );
-    }
-  })().catch((err) => {
-    firestoreContextPromise = null;
-    throw err;
-  });
-
-  return firestoreContextPromise;
 }
 
 /**
@@ -241,7 +198,42 @@ export const puzzleRepository = {
   },
 
   /**
+   * 現在の端末（匿名ユーザー）の本日の投稿回数・残り回数を取得する（JST基準・ナンプレ/クロスワード合算）
+   */
+  async getDailyPostQuota(): Promise<DailyPostQuotaStatus> {
+    const [uid, { db, firestore }] = await Promise.all([
+      ensureAnonymousUid(),
+      getFirestoreContext(),
+    ]);
+    const { doc, getDoc } = firestore;
+    const snap = await getDoc(doc(db, USER_POST_QUOTAS_COLLECTION, uid));
+
+    if (!snap.exists()) {
+      return {
+        used: 0,
+        limit: DAILY_POST_LIMIT,
+        remaining: DAILY_POST_LIMIT,
+      };
+    }
+
+    const data = snap.data() as UserPostQuotaDoc;
+    const lastPostedDate = data.lastPostedAt?.toDate?.();
+    const isToday =
+      lastPostedDate instanceof Date && isSameJstDate(lastPostedDate, new Date());
+    const used = isToday
+      ? Math.max(0, Math.min(DAILY_POST_LIMIT, Number(data.count ?? 0)))
+      : 0;
+
+    return {
+      used,
+      limit: DAILY_POST_LIMIT,
+      remaining: Math.max(0, DAILY_POST_LIMIT - used),
+    };
+  },
+
+  /**
    * 新規パズルを種別ごとのコレクションに保存する（searchKeywords自動生成・boardDataのJSON文字列化を内部で実行）
+   * Firestoreルールと連携し、匿名UIDごとの日次投稿回数（1日10問まで）を同一トランザクションで検証・更新する
    */
   async createPuzzle(input: CreatePuzzleInput): Promise<BasePuzzle> {
     const cleanTitle = input.title.trim().slice(0, 100);
@@ -267,13 +259,44 @@ export const puzzleRepository = {
         ? { ...baseMeta, type: 'sudoku', boardData: input.boardData }
         : { ...baseMeta, type: 'crossword', boardData: input.boardData };
 
-    const { db, firestore } = await getFirestoreContext();
-    const { doc, setDoc } = firestore;
+    const [uid, { db, firestore }] = await Promise.all([
+      ensureAnonymousUid(),
+      getFirestoreContext(),
+    ]);
+    const { doc, runTransaction, serverTimestamp } = firestore;
     const serialized = serializePuzzle(newPuzzle);
-    await setDoc(
-      doc(db, getCollectionName(input.type), newPuzzle.id),
-      serialized
-    );
+    const puzzleRef = doc(db, getCollectionName(input.type), newPuzzle.id);
+    const quotaRef = doc(db, USER_POST_QUOTAS_COLLECTION, uid);
+
+    await runTransaction(db, async (tx) => {
+      const quotaSnap = await tx.get(quotaRef);
+      let nextCount = 1;
+
+      if (quotaSnap.exists()) {
+        const quotaData = quotaSnap.data() as UserPostQuotaDoc;
+        const lastPostedDate = quotaData.lastPostedAt?.toDate?.();
+        const isToday =
+          lastPostedDate instanceof Date &&
+          isSameJstDate(lastPostedDate, new Date());
+
+        if (isToday) {
+          const currentCount = Number(quotaData.count ?? 0);
+          if (currentCount >= DAILY_POST_LIMIT) {
+            throw new DailyPostLimitError(DAILY_POST_LIMIT);
+          }
+          nextCount = currentCount + 1;
+        }
+      }
+
+      tx.set(quotaRef, {
+        count: nextCount,
+        lastPostedAt: serverTimestamp(),
+        lastPuzzleId: newPuzzle.id,
+        lastPuzzleType: input.type,
+      });
+      tx.set(puzzleRef, serialized);
+    });
+
     return newPuzzle;
   },
 

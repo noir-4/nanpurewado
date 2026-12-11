@@ -8,7 +8,7 @@ import {
   CrosswordInputBox,
   focusCrosswordBoardInput,
 } from '@/components/crossword/CrosswordInputBox';
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowRightLeft, Undo2 } from 'lucide-react';
 
 interface ClueListCardProps {
   title: string;
@@ -82,6 +82,7 @@ export interface CrosswordPlayPanelProps {
     acrossWord?: CrosswordWordInfo;
     downWord?: CrosswordWordInfo;
   };
+  canUndo: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onSelectCell: (r: number, c: number) => void;
   onToggleDirection: () => void;
@@ -89,6 +90,7 @@ export interface CrosswordPlayPanelProps {
   onDraftTextChange: (next: string) => void;
   onCommitChars: (chars: string) => void;
   onClearCell: () => void;
+  onUndo: () => void;
 }
 
 export function CrosswordPlayPanel({
@@ -99,6 +101,7 @@ export function CrosswordPlayPanel({
   direction,
   draftText,
   activeWords,
+  canUndo,
   inputRef,
   onSelectCell,
   onToggleDirection,
@@ -106,6 +109,7 @@ export function CrosswordPlayPanel({
   onDraftTextChange,
   onCommitChars,
   onClearCell,
+  onUndo,
 }: CrosswordPlayPanelProps) {
   const [isInputFocused, setIsInputFocused] = useState(false);
 
@@ -124,14 +128,30 @@ export function CrosswordPlayPanel({
             <span className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
               {direction === 'across' ? 'ヨコ' : 'タテ'}
             </span>
-            <button
-              type="button"
-              onClick={onToggleDirection}
-              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-950"
-            >
-              <ArrowRightLeft className="h-3 w-3" />
-              <span>タテ・ヨコ切替</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!canUndo}
+                onClick={onUndo}
+                title="1手戻す（Ctrl+Z）"
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  canUndo
+                    ? 'border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-950'
+                    : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+                }`}
+              >
+                <Undo2 className="h-3 w-3" />
+                <span>1手戻す</span>
+              </button>
+              <button
+                type="button"
+                onClick={onToggleDirection}
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-950"
+              >
+                <ArrowRightLeft className="h-3 w-3" />
+                <span>タテ・ヨコ切替</span>
+              </button>
+            </div>
           </div>
 
           <div className="mt-2 h-[4.5rem] space-y-1 overflow-y-auto text-xs text-slate-700 lg:h-auto lg:min-h-[3.75rem] lg:overflow-visible dark:text-slate-300">

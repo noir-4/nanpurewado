@@ -9,9 +9,19 @@ import {
 } from '@/utils/crosswordLogic';
 import { SavedPlayProgress } from '@/lib/playStorage';
 import { focusCrosswordBoardInput } from '@/components/crossword/CrosswordInputBox';
+import { isUndoShortcut, useUndoHistory } from '@/hooks/useUndoHistory';
+
+interface CrosswordHistoryEntry {
+  inputs: string[][];
+  selected: { r: number; c: number } | null;
+}
 
 function createEmptyInputs(rows: number, cols: number): string[][] {
   return Array.from({ length: rows }, () => Array(cols).fill(''));
+}
+
+function cloneInputs(inputs: string[][]): string[][] {
+  return inputs.map((row) => [...row]);
 }
 
 function findFirstWhiteCell(
@@ -44,7 +54,20 @@ export function useCrosswordPlay({
   );
   const [direction, setDirection] = useState<'across' | 'down'>('across');
   const [draftText, setDraftText] = useState('');
+  const undoHistory = useUndoHistory<CrosswordHistoryEntry>();
+  const { push: pushUndoEntry, pop: popUndoEntry, clear: clearUndoHistory } =
+    undoHistory;
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const pushHistory = useCallback(
+    (prevInputs: string[][], prevSelected: { r: number; c: number } | null) => {
+      pushUndoEntry({
+        inputs: cloneInputs(prevInputs),
+        selected: prevSelected ? { ...prevSelected } : null,
+      });
+    },
+    [pushUndoEntry]
+  );
 
   const restore = useCallback(
     (
@@ -52,6 +75,7 @@ export function useCrosswordPlay({
       savedProgress: SavedPlayProgress | null
     ): { elapsedSeconds: number; isCleared: boolean } => {
       setSelected(findFirstWhiteCell(bd));
+      clearUndoHistory();
 
       if (
         savedProgress &&
@@ -74,14 +98,18 @@ export function useCrosswordPlay({
       setInputs(createEmptyInputs(bd.rows, bd.cols));
       return { elapsedSeconds: 0, isCleared: false };
     },
-    []
+    [clearUndoHistory]
   );
 
-  const reset = useCallback((bd: CrosswordBoardData) => {
-    setInputs(createEmptyInputs(bd.rows, bd.cols));
-    setSelected(findFirstWhiteCell(bd));
-    setDraftText('');
-  }, []);
+  const reset = useCallback(
+    (bd: CrosswordBoardData) => {
+      setInputs(createEmptyInputs(bd.rows, bd.cols));
+      setSelected(findFirstWhiteCell(bd));
+      setDraftText('');
+      clearUndoHistory();
+    },
+    [clearUndoHistory]
+  );
 
   const wordData = useMemo(() => {
     if (!puzzle) return null;
@@ -112,9 +140,10 @@ export function useCrosswordPlay({
         .filter(Boolean);
       if (chars.length === 0) return;
 
-      const nextInputs = inputs.map((row) => [...row]);
+      const nextInputs = cloneInputs(inputs);
       let currR = selected.r;
       let currC = selected.c;
+      let changed = false;
 
       const currentWord =
         direction === 'across'
@@ -123,6 +152,9 @@ export function useCrosswordPlay({
 
       for (const normalized of chars) {
         if (bd.grid[currR]?.[currC]?.isBlack) break;
+        if (nextInputs[currR][currC] !== normalized) {
+          changed = true;
+        }
         nextInputs[currR][currC] = normalized;
 
         if (currentWord) {
@@ -136,6 +168,9 @@ export function useCrosswordPlay({
         }
       }
 
+      if (changed) {
+        pushHistory(inputs, selected);
+      }
       setInputs(nextInputs);
       setSelected({ r: currR, c: currC });
 
@@ -143,14 +178,24 @@ export function useCrosswordPlay({
         onClear();
       }
     },
-    [puzzle, selected, wordData, inputs, direction, activeWords, onClear]
+    [
+      puzzle,
+      selected,
+      wordData,
+      inputs,
+      direction,
+      activeWords,
+      pushHistory,
+      onClear,
+    ]
   );
 
   const handleClearCell = useCallback(() => {
     if (!puzzle || !selected) return;
     const { r, c } = selected;
-    const nextInputs = inputs.map((row) => [...row]);
+    const nextInputs = cloneInputs(inputs);
     if (nextInputs[r][c] !== '') {
+      pushHistory(inputs, selected);
       nextInputs[r][c] = '';
       setInputs(nextInputs);
       return;
@@ -166,12 +211,27 @@ export function useCrosswordPlay({
       );
       if (idx > 0) {
         const prevCell = currentWord.cells[idx - 1];
+        if (nextInputs[prevCell.r][prevCell.c] !== '') {
+          pushHistory(inputs, selected);
+        }
         nextInputs[prevCell.r][prevCell.c] = '';
         setInputs(nextInputs);
         setSelected(prevCell);
       }
     }
-  }, [puzzle, selected, inputs, direction, activeWords]);
+  }, [puzzle, selected, inputs, direction, activeWords, pushHistory]);
+
+  const canUndo = undoHistory.canUndo;
+
+  const handleUndo = useCallback(() => {
+    const prev = popUndoEntry();
+    if (!prev) return;
+    setInputs(prev.inputs);
+    if (prev.selected) {
+      setSelected(prev.selected);
+    }
+    setDraftText('');
+  }, [popUndoEntry]);
 
   const selectCell = useCallback((r: number, c: number) => {
     setSelected({ r, c });
@@ -188,6 +248,12 @@ export function useCrosswordPlay({
     const bd = puzzle.boardData;
 
     function handleGlobalKeyDown(e: KeyboardEvent) {
+      if (isUndoShortcut(e)) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
       if (!selected) return;
       const tag = (e.target as HTMLElement)?.tagName;
       const isInputFocused =
@@ -228,7 +294,7 @@ export function useCrosswordPlay({
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [puzzle, selected, handleClearCell]);
+  }, [puzzle, selected, handleClearCell, handleUndo]);
 
   return {
     inputs,
@@ -237,6 +303,7 @@ export function useCrosswordPlay({
     draftText,
     wordData,
     activeWords,
+    canUndo,
     inputRef,
     setDirection,
     setDraftText,
@@ -244,6 +311,7 @@ export function useCrosswordPlay({
     toggleDirection,
     handleCharInput,
     handleClearCell,
+    handleUndo,
     restore,
     reset,
   };

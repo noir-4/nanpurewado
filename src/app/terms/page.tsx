@@ -40,7 +40,7 @@ export default function TermsPage() {
           利用規約・プライバシーポリシー
         </h1>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          最終改定日：2026年11月17日
+          最終改定日：2026年12月11日
         </p>
 
         <hr className="my-6 border-slate-100 dark:border-slate-800" />
@@ -74,6 +74,9 @@ export default function TermsPage() {
                 <li>第三者の著作権・商標権・プライバシー権等を侵害する内容</li>
                 <li>スパム投稿やサイトの正常な運営を妨害する行為</li>
               </ul>
+              <p className="mt-2">
+                スパム防止および快適な運営維持のため、パズルの投稿は1端末につき1日10問まで（日本時間0時リセット）の上限を設けています。
+              </p>
             </div>
 
             <div>
@@ -107,10 +110,10 @@ export default function TermsPage() {
           <div className="space-y-4 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
             <div>
               <h3 className="font-bold text-slate-900 dark:text-slate-100">
-                1. ローカルストレージ・セッションストレージの利用について
+                1. ローカルストレージ・匿名認証の利用について
               </h3>
               <p className="mt-1">
-                当サイトでは、プレイ途中の進捗データの保存、ブラウザ単位でのプレイ人数・クリア人数の重複カウント防止、および通報状態の管理のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。これらは個人を特定する情報を含みません。
+                当サイトでは、プレイ途中の進捗データ・作成中の下書き・自分の投稿履歴・ダークモード設定の保存、プレイ人数やクリア人数の重複カウント防止、および通報状態の管理のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。また、パズル投稿時の連投防止（1日あたりの投稿上限管理）のために Firebase の匿名認証（ランダムな匿名ID）を使用していますが、いずれも個人を特定する情報を含みません。
               </p>
             </div>
 

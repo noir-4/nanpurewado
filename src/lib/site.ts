@@ -22,7 +22,7 @@ export const SITE_KEYWORDS = [
   'パズル共有',
 ];
 
-const FALLBACK_SITE_URL = 'https://nanpurewado.web.app';
+const FALLBACK_SITE_URL = 'https://nanpure-kurosuwado.com';
 
 /**
  * サイトのベースURLを解決する。

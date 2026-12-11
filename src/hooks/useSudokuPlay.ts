@@ -8,11 +8,47 @@ import {
   isSudokuCleared,
 } from '@/utils/sudokuLogic';
 import { SavedPlayProgress } from '@/lib/playStorage';
+import { isUndoShortcut, useUndoHistory } from '@/hooks/useUndoHistory';
+
+interface SudokuHistoryEntry {
+  board: number[][];
+  notes: number[][][];
+}
 
 function createEmptyNotes(): number[][][] {
   return Array.from({ length: 9 }, () =>
     Array.from({ length: 9 }, () => [] as number[])
   );
+}
+
+function cloneNotes(notes: number[][][]): number[][][] {
+  return notes.map((row) => row.map((cell) => [...cell]));
+}
+
+function clearRelatedNotes(
+  notes: number[][][],
+  r: number,
+  c: number,
+  placedNum: number
+): number[][][] {
+  const copy = cloneNotes(notes);
+  copy[r][c] = [];
+  if (placedNum >= 1 && placedNum <= 9) {
+    for (let i = 0; i < 9; i++) {
+      copy[r][i] = copy[r][i].filter((n) => n !== placedNum);
+      copy[i][c] = copy[i][c].filter((n) => n !== placedNum);
+    }
+    const startR = Math.floor(r / 3) * 3;
+    const startC = Math.floor(c / 3) * 3;
+    for (let dr = 0; dr < 3; dr++) {
+      for (let dc = 0; dc < 3; dc++) {
+        copy[startR + dr][startC + dc] = copy[startR + dr][startC + dc].filter(
+          (n) => n !== placedNum
+        );
+      }
+    }
+  }
+  return copy;
 }
 
 function findFirstEmptyCell(board: number[][]): { r: number; c: number } {
@@ -42,6 +78,19 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     () => (puzzle ? findFirstEmptyCell(puzzle.boardData.initialBoard) : { r: 0, c: 0 })
   );
   const [isNoteMode, setIsNoteMode] = useState(false);
+  const undoHistory = useUndoHistory<SudokuHistoryEntry>();
+  const { push: pushUndoEntry, pop: popUndoEntry, clear: clearUndoHistory } =
+    undoHistory;
+
+  const pushHistory = useCallback(
+    (prevBoard: number[][], prevNotes: number[][][]) => {
+      pushUndoEntry({
+        board: cloneSudokuBoard(prevBoard),
+        notes: cloneNotes(prevNotes),
+      });
+    },
+    [pushUndoEntry]
+  );
 
   const restore = useCallback(
     (
@@ -49,6 +98,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
       savedProgress: SavedPlayProgress | null
     ): { elapsedSeconds: number; isCleared: boolean } => {
       setSelected(findFirstEmptyCell(bd.initialBoard));
+      clearUndoHistory();
 
       if (
         savedProgress &&
@@ -73,14 +123,18 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
       setNotes(createEmptyNotes());
       return { elapsedSeconds: 0, isCleared: false };
     },
-    []
+    [clearUndoHistory]
   );
 
-  const reset = useCallback((bd: SudokuBoardData) => {
-    setBoard(cloneSudokuBoard(bd.initialBoard));
-    setNotes(createEmptyNotes());
-    setSelected(findFirstEmptyCell(bd.initialBoard));
-  }, []);
+  const reset = useCallback(
+    (bd: SudokuBoardData) => {
+      setBoard(cloneSudokuBoard(bd.initialBoard));
+      setNotes(createEmptyNotes());
+      setSelected(findFirstEmptyCell(bd.initialBoard));
+      clearUndoHistory();
+    },
+    [clearUndoHistory]
+  );
 
   const duplicates = useMemo(() => {
     if (!puzzle || board.length !== 9) {
@@ -99,75 +153,126 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
       if (initialBoard[r][c] !== 0) return;
 
       if (num === 0) {
+        const hasValue = (board[r]?.[c] ?? 0) !== 0;
+        const hasNotes = (notes[r]?.[c]?.length ?? 0) > 0;
+        if (!hasValue && !hasNotes) return;
+
+        pushHistory(board, notes);
         const nextBoard = cloneSudokuBoard(board);
         nextBoard[r][c] = 0;
         setBoard(nextBoard);
-        setNotes((prev) => {
-          const copy = prev.map((row) => row.map((cell) => [...cell]));
-          copy[r][c] = [];
-          return copy;
-        });
+        const nextNotes = cloneNotes(notes);
+        nextNotes[r][c] = [];
+        setNotes(nextNotes);
         return;
       }
 
       if (isNoteMode) {
+        pushHistory(board, notes);
         if (board[r][c] !== 0) {
           const nextBoard = cloneSudokuBoard(board);
           nextBoard[r][c] = 0;
           setBoard(nextBoard);
         }
-        setNotes((prev) => {
-          const copy = prev.map((row) => row.map((cell) => [...cell]));
-          const current = copy[r][c];
-          if (current.includes(num)) {
-            copy[r][c] = current.filter((n) => n !== num);
-          } else {
-            copy[r][c] = [...current, num].sort((a, b) => a - b);
-          }
-          return copy;
-        });
+        const copy = cloneNotes(notes);
+        const current = copy[r][c];
+        if (current.includes(num)) {
+          copy[r][c] = current.filter((n) => n !== num);
+        } else {
+          copy[r][c] = [...current, num].sort((a, b) => a - b);
+        }
+        setNotes(copy);
         return;
       }
 
+      pushHistory(board, notes);
       const nextBoard = cloneSudokuBoard(board);
       const placedNum = nextBoard[r][c] === num ? 0 : num;
       nextBoard[r][c] = placedNum;
       setBoard(nextBoard);
 
       // 自マスのメモを消去し、同じタテ列・ヨコ列・3x3ブロック内の同じ候補メモも自動消去
-      setNotes((prev) => {
-        const copy = prev.map((row) => row.map((cell) => [...cell]));
-        copy[r][c] = [];
-        if (placedNum >= 1 && placedNum <= 9) {
-          for (let i = 0; i < 9; i++) {
-            copy[r][i] = copy[r][i].filter((n) => n !== placedNum);
-            copy[i][c] = copy[i][c].filter((n) => n !== placedNum);
-          }
-          const startR = Math.floor(r / 3) * 3;
-          const startC = Math.floor(c / 3) * 3;
-          for (let dr = 0; dr < 3; dr++) {
-            for (let dc = 0; dc < 3; dc++) {
-              copy[startR + dr][startC + dc] = copy[startR + dr][
-                startC + dc
-              ].filter((n) => n !== placedNum);
-            }
-          }
-        }
-        return copy;
-      });
+      setNotes(clearRelatedNotes(notes, r, c, placedNum));
 
       if (isSudokuCleared(nextBoard)) {
         onClear();
       }
     },
-    [puzzle, selected, board, isNoteMode, onClear]
+    [puzzle, selected, board, notes, isNoteMode, pushHistory, onClear]
   );
+
+  const canUndo = undoHistory.canUndo;
+
+  const handleUndo = useCallback(() => {
+    const prev = popUndoEntry();
+    if (!prev) return;
+    setBoard(prev.board);
+    setNotes(prev.notes);
+  }, [popUndoEntry]);
+
+  const hintTarget = useMemo(() => {
+    if (!puzzle || board.length !== 9) return null;
+    const { initialBoard, solutionBoard } = puzzle.boardData;
+    if (!Array.isArray(solutionBoard) || solutionBoard.length !== 9) {
+      return null;
+    }
+
+    if (selected) {
+      const { r, c } = selected;
+      if (
+        initialBoard[r]?.[c] === 0 &&
+        board[r]?.[c] !== solutionBoard[r]?.[c]
+      ) {
+        return { r, c };
+      }
+    }
+
+    let firstWrong: { r: number; c: number } | null = null;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (initialBoard[r]?.[c] !== 0) continue;
+        if (board[r]?.[c] === 0) {
+          return { r, c };
+        }
+        if (!firstWrong && board[r]?.[c] !== solutionBoard[r]?.[c]) {
+          firstWrong = { r, c };
+        }
+      }
+    }
+    return firstWrong;
+  }, [puzzle, board, selected]);
+
+  const canHint = hintTarget !== null;
+
+  const handleHint = useCallback(() => {
+    if (!puzzle || !hintTarget) return;
+    const { r, c } = hintTarget;
+    const answer = puzzle.boardData.solutionBoard[r]?.[c] ?? 0;
+    if (answer < 1 || answer > 9) return;
+
+    pushHistory(board, notes);
+    const nextBoard = cloneSudokuBoard(board);
+    nextBoard[r][c] = answer;
+    setBoard(nextBoard);
+    setNotes(clearRelatedNotes(notes, r, c, answer));
+    setSelected({ r, c });
+
+    if (isSudokuCleared(nextBoard)) {
+      onClear();
+    }
+  }, [puzzle, hintTarget, board, notes, pushHistory, onClear]);
 
   // キーボード操作対応
   useEffect(() => {
     if (!puzzle) return;
 
     function handleKeyDown(e: KeyboardEvent) {
+      if (isUndoShortcut(e)) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
       if (!selected) return;
       const { r, c } = selected;
 
@@ -197,7 +302,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [puzzle, selected, handleInput]);
+  }, [puzzle, selected, handleInput, handleUndo]);
 
   return {
     board,
@@ -205,9 +310,13 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     duplicates,
     selected,
     isNoteMode,
+    canUndo,
+    canHint,
     setSelected,
     setIsNoteMode,
     handleInput,
+    handleUndo,
+    handleHint,
     restore,
     reset,
   };

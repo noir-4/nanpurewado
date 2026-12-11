@@ -22,6 +22,7 @@ import {
 } from '@/lib/playStorage';
 import { useSudokuPlay } from '@/hooks/useSudokuPlay';
 import { useCrosswordPlay } from '@/hooks/useCrosswordPlay';
+import { usePageLeaveEffect } from '@/hooks/usePageLeaveEffect';
 import { AdBanner } from '@/components/AdBanner';
 import {
   ArrowLeft,
@@ -457,20 +458,10 @@ export function PlayPuzzleClient({
     persistProgress,
   ]);
 
-  useEffect(() => {
-    if (isLoading || !hasRestoredProgress || !puzzle || !puzzleId) return;
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        persistProgress();
-      }
-    };
-    window.addEventListener('pagehide', persistProgress);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      window.removeEventListener('pagehide', persistProgress);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [isLoading, hasRestoredProgress, puzzle, puzzleId, persistProgress]);
+  usePageLeaveEffect(
+    persistProgress,
+    !isLoading && hasRestoredProgress && Boolean(puzzle) && Boolean(puzzleId)
+  );
 
   async function handleReportPuzzle() {
     if (!puzzle || hasReported) return;
@@ -604,9 +595,13 @@ export function PlayPuzzleClient({
           duplicates={sudoku.duplicates}
           selected={sudoku.selected}
           isNoteMode={sudoku.isNoteMode}
+          canUndo={sudoku.canUndo}
+          canHint={sudoku.canHint}
           onSelectCell={(r, c) => sudoku.setSelected({ r, c })}
           onToggleNoteMode={sudoku.setIsNoteMode}
           onInputNumber={sudoku.handleInput}
+          onUndo={sudoku.handleUndo}
+          onHint={sudoku.handleHint}
         />
       )}
 
@@ -620,6 +615,7 @@ export function PlayPuzzleClient({
           direction={crossword.direction}
           draftText={crossword.draftText}
           activeWords={crossword.activeWords}
+          canUndo={crossword.canUndo}
           inputRef={crossword.inputRef}
           onSelectCell={crossword.selectCell}
           onToggleDirection={crossword.toggleDirection}
@@ -627,6 +623,7 @@ export function PlayPuzzleClient({
           onDraftTextChange={crossword.setDraftText}
           onCommitChars={crossword.handleCharInput}
           onClearCell={crossword.handleClearCell}
+          onUndo={crossword.handleUndo}
         />
       )}
 

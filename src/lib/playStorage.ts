@@ -1,4 +1,9 @@
-import { PuzzleListItem, PuzzleType } from '@/types/puzzle';
+import {
+  CrosswordCell,
+  CrosswordClue,
+  PuzzleListItem,
+  PuzzleType,
+} from '@/types/puzzle';
 
 export interface SavedPlayProgress {
   type: PuzzleType;
@@ -9,61 +14,90 @@ export interface SavedPlayProgress {
   isCleared: boolean;
 }
 
+export interface CreatedPuzzleRecord {
+  id: string;
+  type: PuzzleType;
+  title: string;
+  author: string;
+  createdAt: string;
+}
+
+export interface SavedSudokuDraft {
+  mode: 'carve' | 'free';
+  freeSubMode: 'input' | 'hole';
+  board: number[][];
+  carveBaseSolution: number[][];
+  freeGhostBoard: number[][];
+}
+
+export interface SavedCrosswordDraft {
+  rows: number;
+  cols: number;
+  rawGrid: CrosswordCell[][];
+  acrossClues: CrosswordClue[];
+  downClues: CrosswordClue[];
+}
+
+export interface SavedCreateDraft {
+  puzzleType: PuzzleType;
+  title: string;
+  author: string;
+  sudoku?: SavedSudokuDraft;
+  crossword?: SavedCrosswordDraft;
+  savedAt: string;
+}
+
 const PROGRESS_KEY_PREFIX = 'nanpurewado_progress_';
 const PLAYED_KEY_PREFIX = 'nanpurewado_played_';
 const CLEARED_KEY_PREFIX = 'nanpurewado_cleared_';
 const REPORTED_KEY_PREFIX = 'nanpurewado_reported_';
 const PUZZLE_LIST_CACHE_KEY = 'nanpurewado_puzzle_list_cache_v1';
+const CREATED_PUZZLES_KEY = 'nanpurewado_created_puzzles_v1';
+const CREATE_DRAFT_KEY = 'nanpurewado_create_draft_v1';
+const MAX_CREATED_HISTORY = 100;
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined';
 }
 
-export function loadPlayProgress(puzzleId: string): SavedPlayProgress | null {
+function readJsonStorage<T>(key: string): T | null {
   if (!isBrowser()) return null;
   try {
-    const raw = window.localStorage.getItem(`${PROGRESS_KEY_PREFIX}${puzzleId}`);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    return JSON.parse(raw) as SavedPlayProgress;
+    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
+}
+
+function writeJsonStorage(key: string, value: unknown): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadPlayProgress(puzzleId: string): SavedPlayProgress | null {
+  return readJsonStorage<SavedPlayProgress>(`${PROGRESS_KEY_PREFIX}${puzzleId}`);
 }
 
 export function savePlayProgress(
   puzzleId: string,
   payload: SavedPlayProgress
 ): void {
-  if (!isBrowser()) return;
-  try {
-    window.localStorage.setItem(
-      `${PROGRESS_KEY_PREFIX}${puzzleId}`,
-      JSON.stringify(payload)
-    );
-  } catch {
-    // ignore storage quota errors
-  }
+  writeJsonStorage(`${PROGRESS_KEY_PREFIX}${puzzleId}`, payload);
 }
 
 export function loadCachedPuzzleList(): PuzzleListItem[] {
-  if (!isBrowser()) return [];
-  try {
-    const raw = window.localStorage.getItem(PUZZLE_LIST_CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as PuzzleListItem[]) : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJsonStorage<unknown>(PUZZLE_LIST_CACHE_KEY);
+  return Array.isArray(parsed) ? (parsed as PuzzleListItem[]) : [];
 }
 
 export function saveCachedPuzzleList(items: PuzzleListItem[]): void {
-  if (!isBrowser()) return;
-  try {
-    window.localStorage.setItem(PUZZLE_LIST_CACHE_KEY, JSON.stringify(items));
-  } catch {
-    // ignore storage quota errors
-  }
+  writeJsonStorage(PUZZLE_LIST_CACHE_KEY, items);
 }
 
 function getPersistentFlag(prefix: string, puzzleId: string): boolean {
@@ -156,4 +190,39 @@ export function getClearedPuzzleIds(puzzleIds: string[]): Set<string> {
     }
   }
   return cleared;
+}
+
+export function loadCreatedPuzzles(): CreatedPuzzleRecord[] {
+  const parsed = readJsonStorage<unknown>(CREATED_PUZZLES_KEY);
+  return Array.isArray(parsed) ? (parsed as CreatedPuzzleRecord[]) : [];
+}
+
+export function addCreatedPuzzle(record: CreatedPuzzleRecord): void {
+  const prev = loadCreatedPuzzles().filter((item) => item.id !== record.id);
+  writeJsonStorage(
+    CREATED_PUZZLES_KEY,
+    [record, ...prev].slice(0, MAX_CREATED_HISTORY)
+  );
+}
+
+export function getCreatedPuzzleIds(): Set<string> {
+  return new Set(loadCreatedPuzzles().map((item) => item.id));
+}
+
+export function loadCreateDraft(): SavedCreateDraft | null {
+  const parsed = readJsonStorage<SavedCreateDraft>(CREATE_DRAFT_KEY);
+  return parsed && typeof parsed === 'object' ? parsed : null;
+}
+
+export function saveCreateDraft(draft: SavedCreateDraft): void {
+  writeJsonStorage(CREATE_DRAFT_KEY, draft);
+}
+
+export function clearCreateDraft(): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(CREATE_DRAFT_KEY);
+  } catch {
+    // ignore storage errors
+  }
 }

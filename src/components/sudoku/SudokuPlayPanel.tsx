@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { SudokuGrid } from '@/components/sudoku/SudokuGrid';
 import { SUDOKU_DIGITS } from '@/utils/sudokuLogic';
-import { Eraser, NotebookPen, PenLine } from 'lucide-react';
+import { Eraser, Lightbulb, NotebookPen, PenLine, Undo2 } from 'lucide-react';
 
 export interface SudokuPlayPanelProps {
   board: number[][];
@@ -12,27 +12,39 @@ export interface SudokuPlayPanelProps {
   duplicates: boolean[][];
   selected: { r: number; c: number } | null;
   isNoteMode: boolean;
+  canUndo: boolean;
+  canHint: boolean;
   onSelectCell: (r: number, c: number) => void;
   onToggleNoteMode: (noteMode: boolean) => void;
   onInputNumber: (num: number) => void;
+  onUndo: () => void;
+  onHint: () => void;
 }
 
 interface SudokuToolBarProps {
   isNoteMode: boolean;
+  canUndo: boolean;
+  canHint: boolean;
   onToggleNoteMode: (noteMode: boolean) => void;
   onErase: () => void;
+  onUndo: () => void;
+  onHint: () => void;
 }
 
 function SudokuToolBar({
   isNoteMode,
+  canUndo,
+  canHint,
   onToggleNoteMode,
   onErase,
+  onUndo,
+  onHint,
 }: SudokuToolBarProps) {
   return (
     <div
       role="toolbar"
       aria-label="入力ツール"
-      className="grid grid-cols-3 gap-2"
+      className="grid grid-cols-5 gap-1.5 sm:gap-2"
     >
       <button
         type="button"
@@ -72,6 +84,36 @@ function SudokuToolBar({
         className="flex h-11 touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
       >
         <Eraser className="h-5 w-5" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        disabled={!canUndo}
+        onClick={onUndo}
+        aria-label="1手戻す"
+        title="1手戻す（Ctrl+Z）"
+        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition ${
+          canUndo
+            ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
+            : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+        }`}
+      >
+        <Undo2 className="h-5 w-5" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        disabled={!canHint}
+        onClick={onHint}
+        aria-label="ヒント（1マスだけ答えを開く）"
+        title="ヒント：1マスだけ答えを開く"
+        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition ${
+          canHint
+            ? 'border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 hover:text-amber-700 active:scale-95 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-400 dark:hover:bg-amber-950'
+            : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+        }`}
+      >
+        <Lightbulb className="h-5 w-5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -152,9 +194,13 @@ export function SudokuPlayPanel({
   duplicates,
   selected,
   isNoteMode,
+  canUndo,
+  canHint,
   onSelectCell,
   onToggleNoteMode,
   onInputNumber,
+  onUndo,
+  onHint,
 }: SudokuPlayPanelProps) {
   const placedCounts = useMemo(() => {
     const counts = Array<number>(10).fill(0);
@@ -186,8 +232,12 @@ export function SudokuPlayPanel({
             <div className="mt-3 w-full max-w-[432px] space-y-2 lg:hidden">
               <SudokuToolBar
                 isNoteMode={isNoteMode}
+                canUndo={canUndo}
+                canHint={canHint}
                 onToggleNoteMode={onToggleNoteMode}
                 onErase={() => onInputNumber(0)}
+                onUndo={onUndo}
+                onHint={onHint}
               />
               <SudokuDigitPad
                 layout="row"
@@ -205,8 +255,12 @@ export function SudokuPlayPanel({
         <div className="space-y-4">
           <SudokuToolBar
             isNoteMode={isNoteMode}
+            canUndo={canUndo}
+            canHint={canHint}
             onToggleNoteMode={onToggleNoteMode}
             onErase={() => onInputNumber(0)}
+            onUndo={onUndo}
+            onHint={onHint}
           />
           <SudokuDigitPad
             layout="grid"

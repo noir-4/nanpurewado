@@ -29,10 +29,33 @@ export function formatClearRate(playCount: number, clearCount: number): string {
   return `${rate}%`;
 }
 
+export function getErrorCode(err: unknown): string {
+  return typeof err === 'object' && err !== null && 'code' in err
+    ? String((err as { code?: unknown }).code ?? '')
+    : '';
+}
+
 export function getFirebaseFriendlyError(
   err: unknown,
   fallbackMessage: string
 ): string {
+  const code = getErrorCode(err);
+
+  if (code === 'daily-post-limit-exceeded' && err instanceof Error) {
+    return err.message;
+  }
+
+  if (
+    code === 'auth/operation-not-allowed' ||
+    code === 'auth/admin-restricted-operation'
+  ) {
+    return '匿名認証が有効になっていないため投稿できません。Firebase コンソールで匿名ログインを有効にしてください。';
+  }
+
+  if (code === 'permission-denied') {
+    return '投稿が許可されませんでした。本日の投稿上限（1日10問まで）に達しているか、Firebaseルールの反映が必要です。';
+  }
+
   if (err instanceof Error && err.message.includes('Firebase')) {
     return err.message;
   }

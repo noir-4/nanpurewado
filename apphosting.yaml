@@ -11,13 +11,13 @@ runConfig:
 # Firebase の接続設定は App Hosting がビルド時に自動で注入する
 # （FIREBASE_WEBAPP_CONFIG）ので、ここに書く必要はない。
 
-# SEO用設定（本番公開URL・Google Search Console 認証コードを取得したら設定してください）
-# env:
-#   - variable: NEXT_PUBLIC_SITE_URL
-#     value: https://your-domain.example.com
-#     availability:
-#       - BUILD
-#       - RUNTIME
+# SEO用設定（本番公開ドメイン設定済み・Search Console 認証コードを取得したら下を有効化してください）
+env:
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://nanpure-kurosuwado.com
+    availability:
+      - BUILD
+      - RUNTIME
 #   - variable: NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
 #     value: your-google-site-verification-token
 #     availability:

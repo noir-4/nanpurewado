@@ -1,18 +1,24 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PuzzleType, SudokuBoardData } from '@/types/puzzle';
+import type {
+  CreatePuzzleInput,
+  DailyPostQuotaStatus,
+} from '@/repositories/puzzleRepository';
 import { cloneSudokuBoard, validateUniqueSudoku } from '@/utils/sudokuLogic';
 import { validateCrosswordCreation } from '@/utils/crosswordLogic';
 import { checkNgWords } from '@/utils/ngWords';
-import { getFirebaseFriendlyError } from '@/lib/formatters';
+import { getErrorCode, getFirebaseFriendlyError } from '@/lib/formatters';
+import { addCreatedPuzzle } from '@/lib/playStorage';
 import { useSudokuCreator } from '@/hooks/useSudokuCreator';
 import { useCrosswordCreator } from '@/hooks/useCrosswordCreator';
+import { useCreateDraft } from '@/hooks/useCreateDraft';
 import { SudokuCreator } from '@/components/sudoku/SudokuCreator';
-import { ArrowLeft, Grid3X3, Hash } from 'lucide-react';
+import { ArrowLeft, Grid3X3, Hash, Trash2 } from 'lucide-react';
 
 const CrosswordCreator = dynamic(
   () =>
@@ -34,6 +40,32 @@ export function CreatePuzzleClient() {
   const [author, setAuthor] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dailyQuota, setDailyQuota] = useState<DailyPostQuotaStatus | null>(
+    null
+  );
+
+  const isDailyLimitReached = dailyQuota !== null && dailyQuota.remaining <= 0;
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { puzzleRepository } = await import(
+          '@/repositories/puzzleRepository'
+        );
+        const status = await puzzleRepository.getDailyPostQuota();
+        if (active) {
+          setDailyQuota(status);
+        }
+      } catch (err) {
+        // 匿名認証未有効化やオフライン時は画面表示をブロックせず投稿時にエラー表示する
+        console.warn('Failed to fetch daily post quota:', err);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const clearError = useCallback(() => setSubmitError(null), []);
 
@@ -44,9 +76,97 @@ export function CreatePuzzleClient() {
 
   const crossword = useCrosswordCreator();
 
+  const handleRestoreMeta = useCallback(
+    (meta: { puzzleType?: PuzzleType; title?: string; author?: string }) => {
+      if (meta.puzzleType) setPuzzleType(meta.puzzleType);
+      if (meta.title !== undefined) setTitle(meta.title);
+      if (meta.author !== undefined) setAuthor(meta.author);
+    },
+    []
+  );
+
+  const handleResetAll = useCallback(() => {
+    setTitle('');
+    setAuthor('');
+    setSubmitError(null);
+    sudoku.initFresh();
+    crossword.resetDraft();
+  }, [sudoku.initFresh, crossword.resetDraft]);
+
+  const {
+    draftNotice,
+    dismissDraftNotice,
+    clearAfterPublish,
+    discardDraft,
+  } = useCreateDraft({
+    puzzleType,
+    title,
+    author,
+    sudokuDraft: {
+      mode: sudoku.mode,
+      freeSubMode: sudoku.freeSubMode,
+      board: sudoku.board,
+      carveBaseSolution: sudoku.carveBaseSolution,
+      freeGhostBoard: sudoku.freeGhostBoard,
+    },
+    crosswordDraft: {
+      rows: crossword.rows,
+      cols: crossword.cols,
+      rawGrid: crossword.rawGrid,
+      acrossClues: crossword.acrossClues,
+      downClues: crossword.downClues,
+    },
+    onRestoreMeta: handleRestoreMeta,
+    onRestoreSudoku: sudoku.restoreDraft,
+    onInitFreshSudoku: sudoku.initFresh,
+    onRestoreCrossword: crossword.restoreDraft,
+    onResetAll: handleResetAll,
+  });
+
+  async function publishPuzzle(input: CreatePuzzleInput) {
+    setIsSubmitting(true);
+    try {
+      const { puzzleRepository } = await import(
+        '@/repositories/puzzleRepository'
+      );
+      const created = await puzzleRepository.createPuzzle(input);
+      addCreatedPuzzle({
+        id: created.id,
+        type: created.type,
+        title: created.title,
+        author: created.author,
+        createdAt: created.createdAt,
+      });
+      clearAfterPublish();
+      router.push(`/play/${created.id}`);
+    } catch (err) {
+      console.error(`Failed to publish ${input.type} puzzle:`, err);
+      if (getErrorCode(err) === 'daily-post-limit-exceeded') {
+        setDailyQuota((prev) => {
+          const limit = prev?.limit ?? 10;
+          return { used: limit, limit, remaining: 0 };
+        });
+      }
+      setSubmitError(
+        getFirebaseFriendlyError(
+          err,
+          'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
+        )
+      );
+      setIsSubmitting(false);
+    }
+  }
+
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     setSubmitError(null);
+
+    if (isDailyLimitReached) {
+      setSubmitError(
+        `本日の投稿上限（1日${dailyQuota.limit}問まで）に達しました。日本時間の0時以降にまた投稿できます。`
+      );
+      return;
+    }
 
     const cleanTitle = title.trim();
     const cleanAuthor = author.trim() || '名無しさん';
@@ -71,32 +191,16 @@ export function CreatePuzzleClient() {
         return;
       }
 
-      setIsSubmitting(true);
-      try {
-        const { puzzleRepository } = await import(
-          '@/repositories/puzzleRepository'
-        );
-        const boardData: SudokuBoardData = {
-          initialBoard: cloneSudokuBoard(sudoku.board),
-          solutionBoard: cloneSudokuBoard(validation.solution),
-        };
-        const created = await puzzleRepository.createPuzzle({
-          type: 'sudoku',
-          title: cleanTitle,
-          author: cleanAuthor,
-          boardData,
-        });
-        router.push(`/play/${created.id}`);
-      } catch (err) {
-        console.error('Failed to publish sudoku puzzle:', err);
-        setSubmitError(
-          getFirebaseFriendlyError(
-            err,
-            'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
-          )
-        );
-        setIsSubmitting(false);
-      }
+      const boardData: SudokuBoardData = {
+        initialBoard: cloneSudokuBoard(sudoku.board),
+        solutionBoard: cloneSudokuBoard(validation.solution),
+      };
+      await publishPuzzle({
+        type: 'sudoku',
+        title: cleanTitle,
+        author: cleanAuthor,
+        boardData,
+      });
       return;
     }
 
@@ -121,34 +225,18 @@ export function CreatePuzzleClient() {
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const { puzzleRepository } = await import(
-        '@/repositories/puzzleRepository'
-      );
-      const created = await puzzleRepository.createPuzzle({
-        type: 'crossword',
-        title: cleanTitle,
-        author: cleanAuthor,
-        boardData: cwBoardData,
-      });
-      router.push(`/play/${created.id}`);
-    } catch (err) {
-      console.error('Failed to publish crossword puzzle:', err);
-      setSubmitError(
-        getFirebaseFriendlyError(
-          err,
-          'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
-        )
-      );
-      setIsSubmitting(false);
-    }
+    await publishPuzzle({
+      type: 'crossword',
+      title: cleanTitle,
+      author: cleanAuthor,
+      boardData: cwBoardData,
+    });
   }
 
   return (
     <div className="space-y-6">
       {/* 上部ナビ */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -156,13 +244,63 @@ export function CreatePuzzleClient() {
           <ArrowLeft className="h-4 w-4" />
           <span>一覧へ</span>
         </Link>
+
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            下書き自動保存中
+          </span>
+          <button
+            type="button"
+            onClick={discardDraft}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-rose-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-rose-400"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>下書きクリア</span>
+          </button>
+        </div>
       </div>
+
+      {draftNotice && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/50 dark:text-sky-200">
+          <span>{draftNotice}</span>
+          <button
+            type="button"
+            onClick={dismissDraftNotice}
+            className="shrink-0 text-[11px] font-bold text-sky-700 hover:underline dark:text-sky-300"
+          >
+            閉じる
+          </button>
+        </div>
+      )}
 
       {/* ページ見出し & パズル種別選択 */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-slate-100">
-          パズルを作る
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-slate-100">
+            パズルを作る
+          </h1>
+
+          {dailyQuota && (
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                isDailyLimitReached
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/60 dark:text-rose-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              {isDailyLimitReached
+                ? `本日の投稿上限（${dailyQuota.limit}問）に到達`
+                : `本日の残り投稿枠：${dailyQuota.remaining} / ${dailyQuota.limit}問`}
+            </span>
+          )}
+        </div>
+
+        {isDailyLimitReached && (
+          <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200">
+            本日の投稿上限（1日{dailyQuota.limit}
+            問）に達しました。日本時間の0時以降にまた投稿できます。
+          </div>
+        )}
 
         {/* パズル種別切替タブ */}
         <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:max-w-md sm:gap-2 dark:bg-slate-800">
@@ -256,6 +394,7 @@ export function CreatePuzzleClient() {
           selected={sudoku.selected}
           submitError={submitError}
           isSubmitting={isSubmitting}
+          isDailyLimitReached={isDailyLimitReached}
           onSwitchMode={sudoku.switchMode}
           onSetFreeSubMode={sudoku.setFreeSubMode}
           onCellClick={sudoku.handleCellClick}
@@ -284,6 +423,7 @@ export function CreatePuzzleClient() {
           validation={crossword.validation}
           submitError={submitError}
           isSubmitting={isSubmitting}
+          isDailyLimitReached={isDailyLimitReached}
           inputRef={crossword.inputRef}
           onResize={crossword.resize}
           onLoadTemplate={crossword.loadTemplate}

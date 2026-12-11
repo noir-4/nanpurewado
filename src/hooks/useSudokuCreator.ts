@@ -13,6 +13,20 @@ import {
   SudokuCreateMode,
   SudokuFreeSubMode,
 } from '@/components/sudoku/SudokuCreator';
+import type { SavedSudokuDraft } from '@/lib/playStorage';
+
+function isValidSudokuGrid(grid: unknown): grid is number[][] {
+  return (
+    Array.isArray(grid) &&
+    grid.length === 9 &&
+    grid.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === 9 &&
+        row.every((v) => typeof v === 'number' && v >= 0 && v <= 9)
+    )
+  );
+}
 
 interface UseSudokuCreatorOptions {
   isActive: boolean;
@@ -50,11 +64,41 @@ export function useSudokuCreator({
     c: 0,
   });
 
-  useEffect(() => {
+  const initFresh = useCallback(() => {
     const complete = generateCompleteSudokuBoard();
+    setMode('carve');
+    setFreeSubMode('input');
     setCarveBaseSolution(complete);
+    setFreeGhostBoard(createEmptySudokuBoard());
     setBoard(carveUniqueHoles(complete, 36));
+    setSelected({ r: 0, c: 0 });
   }, []);
+
+  const restoreDraft = useCallback(
+    (draft: SavedSudokuDraft): boolean => {
+      if (!isValidSudokuGrid(draft.board)) return false;
+      const nextMode: SudokuCreateMode =
+        draft.mode === 'free' ? 'free' : 'carve';
+      const nextFreeSubMode: SudokuFreeSubMode =
+        draft.freeSubMode === 'hole' ? 'hole' : 'input';
+      setMode(nextMode);
+      setFreeSubMode(nextFreeSubMode);
+      setBoard(cloneSudokuBoard(draft.board));
+      setCarveBaseSolution(
+        isValidSudokuGrid(draft.carveBaseSolution)
+          ? cloneSudokuBoard(draft.carveBaseSolution)
+          : generateCompleteSudokuBoard()
+      );
+      setFreeGhostBoard(
+        isValidSudokuGrid(draft.freeGhostBoard)
+          ? cloneSudokuBoard(draft.freeGhostBoard)
+          : createEmptySudokuBoard()
+      );
+      setSelected({ r: 0, c: 0 });
+      return true;
+    },
+    []
+  );
 
   const switchMode = useCallback(
     (nextMode: SudokuCreateMode) => {
@@ -227,5 +271,7 @@ export function useSudokuCreator({
     handleFreeInput,
     toggleFreeHole,
     resetFreeBoard,
+    initFresh,
+    restoreDraft,
   };
 }

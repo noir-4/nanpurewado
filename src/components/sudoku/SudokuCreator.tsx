@@ -30,6 +30,7 @@ export interface SudokuCreatorProps {
   selected: { r: number; c: number };
   submitError: string | null;
   isSubmitting: boolean;
+  isDailyLimitReached: boolean;
   onSwitchMode: (mode: SudokuCreateMode) => void;
   onSetFreeSubMode: (subMode: SudokuFreeSubMode) => void;
   onCellClick: (r: number, c: number) => void;
@@ -284,6 +285,7 @@ export function SudokuCreator({
   selected,
   submitError,
   isSubmitting,
+  isDailyLimitReached,
   onSwitchMode,
   onSetFreeSubMode,
   onCellClick,
@@ -409,17 +411,27 @@ export function SudokuCreator({
 
           <button
             type="button"
-            disabled={isSubmitting || validation.status !== 'unique'}
+            disabled={
+              isSubmitting ||
+              isDailyLimitReached ||
+              validation.status !== 'unique'
+            }
             onClick={onPublish}
             className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white transition ${
-              validation.status === 'unique' && !isSubmitting
+              validation.status === 'unique' &&
+              !isSubmitting &&
+              !isDailyLimitReached
                 ? 'bg-sky-600 hover:bg-sky-700'
                 : 'cursor-not-allowed bg-slate-300 text-slate-500 dark:bg-slate-800 dark:text-slate-500'
             }`}
           >
             <Send className="h-4 w-4" />
             <span>
-              {isSubmitting ? '公開中...' : 'ナンプレを公開'}
+              {isSubmitting
+                ? '公開中...'
+                : isDailyLimitReached
+                  ? '本日の投稿上限に達しました'
+                  : 'ナンプレを公開'}
             </span>
           </button>
         </div>
