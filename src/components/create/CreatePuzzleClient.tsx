@@ -16,7 +16,6 @@ import { getErrorCode, getFirebaseFriendlyError } from '@/lib/formatters';
 import { useSudokuCreator } from '@/hooks/useSudokuCreator';
 import { useCrosswordCreator } from '@/hooks/useCrosswordCreator';
 import { useCreateDraft } from '@/hooks/useCreateDraft';
-import { revalidatePuzzleList } from '@/app/actions/revalidatePuzzles';
 import { SudokuCreator } from '@/components/sudoku/SudokuCreator';
 import { ArrowLeft, Grid3X3, Hash, Trash2 } from 'lucide-react';
 
@@ -140,19 +139,44 @@ export function CreatePuzzleClient() {
 
   async function publishPuzzle(input: CreatePuzzleInput) {
     setIsSubmitting(true);
+    let timeoutId: number | undefined;
     try {
       const { puzzleRepository } = await import(
         '@/repositories/puzzleRepository'
       );
-      const created = await puzzleRepository.createPuzzle(input);
-      clearAfterPublish();
-      try {
-        await revalidatePuzzleList();
-      } catch (revalidateErr) {
-        console.warn('Failed to revalidate puzzle list:', revalidateErr);
+      const created = await Promise.race([
+        puzzleRepository.createPuzzle(input),
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            reject(
+              new Error(
+                '通信がタイムアウトしました。通信環境をご確認のうえ再度お試しください。'
+              )
+            );
+          }, 20000);
+        }),
+      ]);
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
       }
-      router.push(`/play/${created.id}`);
+      clearAfterPublish();
+      // キャッシュ更新は非同期で実行し、公開直後の画面遷移をブロックしない
+      void fetch('/api/puzzles/revalidate', {
+        method: 'POST',
+        keepalive: true,
+      }).catch(() => {});
+      const targetPath = `/play/${created.id}`;
+      router.push(targetPath);
+      // 万一クライアント遷移が遅延・停止した場合のフォールバック
+      window.setTimeout(() => {
+        if (window.location.pathname === '/create') {
+          window.location.assign(targetPath);
+        }
+      }, 4000);
     } catch (err) {
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
       console.error(`Failed to publish ${input.type} puzzle:`, err);
       if (getErrorCode(err) === 'daily-post-limit-exceeded') {
         setDailyQuota((prev) => {
@@ -163,7 +187,9 @@ export function CreatePuzzleClient() {
       setSubmitError(
         getFirebaseFriendlyError(
           err,
-          'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
+          err instanceof Error && err.message.includes('タイムアウト')
+            ? err.message
+            : 'パズルの保存中にエラーが発生しました。時間をおいて再度お試しください。'
         )
       );
       setIsSubmitting(false);

@@ -23,7 +23,6 @@ import {
 import { useSudokuPlay } from '@/hooks/useSudokuPlay';
 import { useCrosswordPlay } from '@/hooks/useCrosswordPlay';
 import { usePageLeaveEffect } from '@/hooks/usePageLeaveEffect';
-import { revalidatePuzzleList } from '@/app/actions/revalidatePuzzles';
 import { AdBanner } from '@/components/AdBanner';
 import {
   ArrowLeft,
@@ -487,9 +486,10 @@ export function PlayPuzzleClient({
       setHasReported(true);
 
       if (newReportCount >= REPORT_HIDE_THRESHOLD) {
-        void revalidatePuzzleList().catch((revalidateErr) => {
-          console.warn('Failed to revalidate puzzle list:', revalidateErr);
-        });
+        void fetch('/api/puzzles/revalidate', {
+          method: 'POST',
+          keepalive: true,
+        }).catch(() => {});
         setReportMessage(
           'ご報告ありがとうございます。通報数が基準値に達したため、このパズルは非公開となり確認用リストへ移動されました。'
         );

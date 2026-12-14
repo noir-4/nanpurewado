@@ -76,39 +76,80 @@ function serializePuzzle(puzzle: BasePuzzle): SerializedPuzzle {
   };
 }
 
+function isValidBoardData(
+  type: PuzzleType,
+  data: unknown
+): data is SudokuBoardData | CrosswordBoardData {
+  if (!data || typeof data !== 'object') return false;
+  if (type === 'sudoku') {
+    const bd = data as Partial<SudokuBoardData>;
+    return (
+      Array.isArray(bd.initialBoard) &&
+      bd.initialBoard.length === 9 &&
+      Array.isArray(bd.solutionBoard) &&
+      bd.solutionBoard.length === 9
+    );
+  }
+  const bd = data as Partial<CrosswordBoardData>;
+  return (
+    typeof bd.rows === 'number' &&
+    typeof bd.cols === 'number' &&
+    Array.isArray(bd.grid) &&
+    Boolean(bd.clues)
+  );
+}
+
 /**
- * 取得時にシリアライズされた boardData を JSON.parse() で復元する
+ * 取得時にシリアライズされた boardData を JSON.parse() で安全に復元する。
+ * 破損データがあっても一覧全体が落ちないよう null を返す。
  */
-function deserializePuzzle(raw: SerializedPuzzle | BasePuzzle): BasePuzzle {
-  const parsedBoardData =
-    typeof raw.boardData === 'string'
-      ? (JSON.parse(raw.boardData) as SudokuBoardData | CrosswordBoardData)
-      : raw.boardData;
+function tryDeserializePuzzle(
+  raw: SerializedPuzzle | BasePuzzle
+): BasePuzzle | null {
+  try {
+    const parsedBoardData =
+      typeof raw.boardData === 'string'
+        ? (JSON.parse(raw.boardData) as unknown)
+        : raw.boardData;
 
-  const baseMeta = {
-    id: raw.id,
-    title: raw.title,
-    author: raw.author,
-    playCount: Number(raw.playCount ?? 0),
-    clearCount: Number(raw.clearCount ?? 0),
-    reportCount: Number(raw.reportCount ?? 0),
-    searchKeywords: Array.isArray(raw.searchKeywords) ? raw.searchKeywords : [],
-    createdAt: raw.createdAt,
-  };
+    if (!isValidBoardData(raw.type, parsedBoardData)) {
+      console.warn(`Invalid boardData for puzzle (${raw.id})`);
+      return null;
+    }
 
-  if (raw.type === 'sudoku') {
+    const baseMeta = {
+      id: raw.id,
+      title: typeof raw.title === 'string' ? raw.title : '',
+      author: typeof raw.author === 'string' ? raw.author : '名無しさん',
+      playCount: Number(raw.playCount ?? 0) || 0,
+      clearCount: Number(raw.clearCount ?? 0) || 0,
+      reportCount: Number(raw.reportCount ?? 0) || 0,
+      searchKeywords: Array.isArray(raw.searchKeywords)
+        ? raw.searchKeywords
+        : [],
+      createdAt:
+        typeof raw.createdAt === 'string'
+          ? raw.createdAt
+          : new Date(0).toISOString(),
+    };
+
+    if (raw.type === 'sudoku') {
+      return {
+        ...baseMeta,
+        type: 'sudoku',
+        boardData: parsedBoardData as SudokuBoardData,
+      };
+    }
+
     return {
       ...baseMeta,
-      type: 'sudoku',
-      boardData: parsedBoardData as SudokuBoardData,
+      type: 'crossword',
+      boardData: parsedBoardData as CrosswordBoardData,
     };
+  } catch (err) {
+    console.warn(`Failed to deserialize puzzle (${raw.id}):`, err);
+    return null;
   }
-
-  return {
-    ...baseMeta,
-    type: 'crossword',
-    boardData: parsedBoardData as CrosswordBoardData,
-  };
 }
 
 export type CreatePuzzleInput =
@@ -134,8 +175,8 @@ async function fetchPuzzlesByType(type: PuzzleType): Promise<BasePuzzle[]> {
   const list: BasePuzzle[] = [];
   snap.forEach((docSnap) => {
     const data = docSnap.data() as SerializedPuzzle;
-    const puzzle = deserializePuzzle({ ...data, id: docSnap.id, type });
-    if (puzzle.reportCount < REPORT_HIDE_THRESHOLD) {
+    const puzzle = tryDeserializePuzzle({ ...data, id: docSnap.id, type });
+    if (puzzle && puzzle.reportCount < REPORT_HIDE_THRESHOLD) {
       list.push(puzzle);
     }
   });
@@ -151,7 +192,7 @@ async function fetchPuzzleDoc(
   const snap = await getDoc(doc(ctx.db, getCollectionName(type), id));
   if (!snap.exists()) return null;
   const data = snap.data() as SerializedPuzzle;
-  return deserializePuzzle({ ...data, id: snap.id, type });
+  return tryDeserializePuzzle({ ...data, id: snap.id, type });
 }
 
 /**
