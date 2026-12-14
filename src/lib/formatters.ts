@@ -58,7 +58,7 @@ export function getFirebaseFriendlyError(
   }
 
   if (code === 'permission-denied') {
-    return '投稿が許可されませんでした。本日の投稿上限（1日10問まで）に達しているか、Firebaseルールの反映が必要です。';
+    return '投稿が許可されませんでした。本日の投稿上限（1日1問まで）に達しているか、Firebaseルールの反映が必要です。';
   }
 
   if (err instanceof Error && err.message.includes('Firebase')) {

@@ -7,7 +7,7 @@ service cloud.firestore {
       // 誰でも閲覧できる
       allow read: if true;
 
-      // 新規作成：匿名認証済み・ナンプレ形式・1日10問（合算）上限内のトランザクションのみ許可
+      // 新規作成：匿名認証済み・ナンプレ形式・1日1問（合算）上限内のトランザクションのみ許可
       allow create: if request.auth != null
                     && isValidNewPuzzle(puzzleId, 'sudoku')
                     && isValidDailyQuotaIncrement(puzzleId, 'sudoku');
@@ -23,7 +23,7 @@ service cloud.firestore {
       // 誰でも閲覧できる
       allow read: if true;
 
-      // 新規作成：匿名認証済み・クロスワード形式・1日10問（合算）上限内のトランザクションのみ許可
+      // 新規作成：匿名認証済み・クロスワード形式・1日1問（合算）上限内のトランザクションのみ許可
       allow create: if request.auth != null
                     && isValidNewPuzzle(puzzleId, 'crossword')
                     && isValidDailyQuotaIncrement(puzzleId, 'crossword');
@@ -44,7 +44,7 @@ service cloud.firestore {
                     && request.auth.uid == uid
                     && isValidQuotaCreate();
 
-      // 2回目以降の投稿時のみ更新許可（同日JSTは上限10まで+1、日付が変われば1にリセット）
+      // 2回目以降の投稿時のみ更新許可（同日JSTは上限1まで+1、日付が変われば1にリセット）
       allow update: if request.auth != null
                     && request.auth.uid == uid
                     && isValidQuotaUpdate();
@@ -151,7 +151,7 @@ service cloud.firestore {
              ])
           && d.count is int
           && d.count >= 1
-          && d.count <= 10
+          && d.count <= 1
           && d.lastPostedAt == request.time
           && d.lastPuzzleId is string
           && d.lastPuzzleId.size() > 0
@@ -165,7 +165,7 @@ service cloud.firestore {
                (isSameJstDay(prev.lastPostedAt, request.time)
                  && prev.count is int
                  && prev.count >= 1
-                 && prev.count < 10
+                 && prev.count < 1
                  && after.count == prev.count + 1)
             || (!isSameJstDay(prev.lastPostedAt, request.time)
                  && after.count == 1)
