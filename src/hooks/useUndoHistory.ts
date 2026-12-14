@@ -32,6 +32,16 @@ export function useUndoHistory<T>(maxSize: number = DEFAULT_MAX_HISTORY) {
     return latest;
   }, [history]);
 
+  const replaceAll = useCallback(
+    (updater: (prev: T[]) => T[]) => {
+      setHistory((prev) => {
+        const next = updater(prev);
+        return next.length > maxSize ? next.slice(next.length - maxSize) : next;
+      });
+    },
+    [maxSize]
+  );
+
   const clear = useCallback(() => {
     setHistory([]);
   }, []);
@@ -40,6 +50,7 @@ export function useUndoHistory<T>(maxSize: number = DEFAULT_MAX_HISTORY) {
     canUndo: history.length > 0,
     push,
     pop,
+    replaceAll,
     clear,
   };
 }

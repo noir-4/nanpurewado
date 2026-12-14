@@ -425,6 +425,9 @@ export function PlayPuzzleClient({
       sudokuBoard: isSudokuPuzzle(puzzle) ? sudoku.board : undefined,
       sudokuNotes: isSudokuPuzzle(puzzle) ? sudoku.notes : undefined,
       sudokuHintsUsed: isSudokuPuzzle(puzzle) ? sudoku.hintsUsed : undefined,
+      sudokuHintedCells: isSudokuPuzzle(puzzle)
+        ? sudoku.hintedCells
+        : undefined,
       cwInputs: isCrosswordPuzzle(puzzle) ? crossword.inputs : undefined,
       elapsedSeconds: elapsedSecondsRef.current,
       isCleared,
@@ -437,6 +440,7 @@ export function PlayPuzzleClient({
     sudoku.board,
     sudoku.notes,
     sudoku.hintsUsed,
+    sudoku.hintedCells,
     crossword.inputs,
     isCleared,
   ]);
@@ -596,7 +600,7 @@ export function PlayPuzzleClient({
       {sudokuPuzzle && (
         <SudokuPlayPanel
           board={sudoku.board}
-          initialBoard={sudokuPuzzle.boardData.initialBoard}
+          initialBoard={sudoku.effectiveInitialBoard}
           notes={sudoku.notes}
           duplicates={sudoku.duplicates}
           selected={sudoku.selected}

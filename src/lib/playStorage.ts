@@ -10,6 +10,7 @@ export interface SavedPlayProgress {
   sudokuBoard?: number[][];
   sudokuNotes?: number[][][];
   sudokuHintsUsed?: number;
+  sudokuHintedCells?: [number, number][];
   cwInputs?: string[][];
   elapsedSeconds: number;
   isCleared: boolean;

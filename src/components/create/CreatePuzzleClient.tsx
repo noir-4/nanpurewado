@@ -306,7 +306,7 @@ export function CreatePuzzleClient() {
               ) : (
                 <>
                   <span>本日の残り投稿枠：</span>
-                  <span className="text-base font-extrabold text-sky-700 tabular-nums sm:text-lg dark:text-sky-300">
+                  <span className="text-base font-extrabold tabular-nums sm:text-lg">
                     {dailyQuota.remaining}
                   </span>
                   <span className="tabular-nums">/ {dailyQuota.limit}問</span>

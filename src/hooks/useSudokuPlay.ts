@@ -23,6 +23,79 @@ function sanitizeHintsUsed(raw: unknown): number {
   return Math.min(SUDOKU_HINT_LIMIT, Math.floor(num));
 }
 
+function sanitizeHintedCells(
+  raw: unknown,
+  initialBoard: number[][]
+): [number, number][] {
+  if (!Array.isArray(raw)) return [];
+  const result: [number, number][] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!Array.isArray(item) || item.length < 2) continue;
+    const r = Number(item[0]);
+    const c = Number(item[1]);
+    if (
+      !Number.isInteger(r) ||
+      !Number.isInteger(c) ||
+      r < 0 ||
+      r >= 9 ||
+      c < 0 ||
+      c >= 9
+    ) {
+      continue;
+    }
+    if ((initialBoard[r]?.[c] ?? 0) !== 0) continue;
+    const key = `${r},${c}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push([r, c]);
+    if (result.length >= SUDOKU_HINT_LIMIT) break;
+  }
+  return result;
+}
+
+function buildEffectiveInitialBoard(
+  bd: SudokuBoardData,
+  hintedCells: [number, number][]
+): number[][] {
+  const base = cloneSudokuBoard(bd.initialBoard);
+  const { solutionBoard } = bd;
+  for (const [r, c] of hintedCells) {
+    const ans = solutionBoard[r]?.[c] ?? 0;
+    if (ans >= 1 && ans <= 9) {
+      base[r][c] = ans;
+    }
+  }
+  return base;
+}
+
+function areBoardsEqual(a: number[][], b: number[][]): boolean {
+  if (a.length !== b.length) return false;
+  for (let r = 0; r < a.length; r++) {
+    if (a[r]?.length !== b[r]?.length) return false;
+    for (let c = 0; c < a[r].length; c++) {
+      if (a[r][c] !== b[r][c]) return false;
+    }
+  }
+  return true;
+}
+
+function areNotesEqual(a: number[][][], b: number[][][]): boolean {
+  if (a.length !== b.length) return false;
+  for (let r = 0; r < a.length; r++) {
+    if (a[r]?.length !== b[r]?.length) return false;
+    for (let c = 0; c < a[r].length; c++) {
+      const ca = a[r][c];
+      const cb = b[r][c];
+      if (ca.length !== cb.length) return false;
+      for (let i = 0; i < ca.length; i++) {
+        if (ca[i] !== cb[i]) return false;
+      }
+    }
+  }
+  return true;
+}
+
 function createEmptyNotes(): number[][][] {
   return Array.from({ length: 9 }, () =>
     Array.from({ length: 9 }, () => [] as number[])
@@ -87,10 +160,21 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
   );
   const [isNoteMode, setIsNoteMode] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [hintedCells, setHintedCells] = useState<[number, number][]>([]);
   const hintsUsedRef = useRef(0);
+  const hintedCellsRef = useRef<[number, number][]>([]);
   const undoHistory = useUndoHistory<SudokuHistoryEntry>();
-  const { push: pushUndoEntry, pop: popUndoEntry, clear: clearUndoHistory } =
-    undoHistory;
+  const {
+    push: pushUndoEntry,
+    pop: popUndoEntry,
+    replaceAll: replaceAllUndoHistory,
+    clear: clearUndoHistory,
+  } = undoHistory;
+
+  const effectiveInitialBoard = useMemo(() => {
+    if (!puzzle) return [];
+    return buildEffectiveInitialBoard(puzzle.boardData, hintedCells);
+  }, [puzzle, hintedCells]);
 
   const pushHistory = useCallback(
     (prevBoard: number[][], prevNotes: number[][][]) => {
@@ -116,15 +200,37 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
         Array.isArray(savedProgress.sudokuBoard) &&
         savedProgress.sudokuBoard.length === 9
       ) {
-        setBoard(cloneSudokuBoard(savedProgress.sudokuBoard));
-        setNotes(
-          Array.isArray(savedProgress.sudokuNotes) &&
-            savedProgress.sudokuNotes.length === 9
-            ? savedProgress.sudokuNotes
-            : createEmptyNotes()
+        const restoredHintedCells = sanitizeHintedCells(
+          savedProgress.sudokuHintedCells,
+          bd.initialBoard
         );
-        const restoredHintsUsed = sanitizeHintsUsed(
-          savedProgress.sudokuHintsUsed
+        const restoredBoard = cloneSudokuBoard(savedProgress.sudokuBoard);
+        let restoredNotes =
+          Array.isArray(savedProgress.sudokuNotes) &&
+          savedProgress.sudokuNotes.length === 9
+            ? cloneNotes(savedProgress.sudokuNotes)
+            : createEmptyNotes();
+
+        for (const [r, c] of restoredHintedCells) {
+          const ans = bd.solutionBoard[r]?.[c] ?? 0;
+          if (ans >= 1 && ans <= 9) {
+            restoredBoard[r][c] = ans;
+            restoredNotes = clearRelatedNotes(restoredNotes, r, c, ans);
+          }
+        }
+
+        const effectiveInitial = buildEffectiveInitialBoard(
+          bd,
+          restoredHintedCells
+        );
+        setSelected(findFirstEmptyCell(effectiveInitial));
+        setBoard(restoredBoard);
+        setNotes(restoredNotes);
+        hintedCellsRef.current = restoredHintedCells;
+        setHintedCells(restoredHintedCells);
+        const restoredHintsUsed = Math.max(
+          sanitizeHintsUsed(savedProgress.sudokuHintsUsed),
+          restoredHintedCells.length
         );
         hintsUsedRef.current = restoredHintsUsed;
         setHintsUsed(restoredHintsUsed);
@@ -136,6 +242,8 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
       setBoard(cloneSudokuBoard(bd.initialBoard));
       setNotes(createEmptyNotes());
+      hintedCellsRef.current = [];
+      setHintedCells([]);
       hintsUsedRef.current = 0;
       setHintsUsed(0);
       return { elapsedSeconds: 0, isCleared: false };
@@ -145,10 +253,16 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
   const reset = useCallback(
     (bd: SudokuBoardData, options?: { resetHints?: boolean }) => {
-      setBoard(cloneSudokuBoard(bd.initialBoard));
+      const nextHintedCells: [number, number][] = options?.resetHints
+        ? []
+        : hintedCellsRef.current;
+      const resetBoard = buildEffectiveInitialBoard(bd, nextHintedCells);
+      setBoard(resetBoard);
       setNotes(createEmptyNotes());
-      setSelected(findFirstEmptyCell(bd.initialBoard));
+      setSelected(findFirstEmptyCell(resetBoard));
       if (options?.resetHints) {
+        hintedCellsRef.current = [];
+        setHintedCells([]);
         hintsUsedRef.current = 0;
         setHintsUsed(0);
       }
@@ -167,11 +281,10 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
   const handleInput = useCallback(
     (num: number) => {
       if (!puzzle || !selected) return;
-      const { initialBoard } = puzzle.boardData;
       const { r, c } = selected;
 
-      // 初期配置マスは変更不可
-      if (initialBoard[r][c] !== 0) return;
+      // 初期配置マスおよびヒントで開いたマスは変更不可
+      if ((effectiveInitialBoard[r]?.[c] ?? 0) !== 0) return;
 
       if (num === 0) {
         const hasValue = (board[r]?.[c] ?? 0) !== 0;
@@ -219,7 +332,16 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
         onClear();
       }
     },
-    [puzzle, selected, board, notes, isNoteMode, pushHistory, onClear]
+    [
+      puzzle,
+      selected,
+      effectiveInitialBoard,
+      board,
+      notes,
+      isNoteMode,
+      pushHistory,
+      onClear,
+    ]
   );
 
   const canUndo = undoHistory.canUndo;
@@ -233,7 +355,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
   const hintTarget = useMemo(() => {
     if (!puzzle || board.length !== 9) return null;
-    const { initialBoard, solutionBoard } = puzzle.boardData;
+    const { solutionBoard } = puzzle.boardData;
     if (!Array.isArray(solutionBoard) || solutionBoard.length !== 9) {
       return null;
     }
@@ -241,7 +363,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     if (selected) {
       const { r, c } = selected;
       if (
-        initialBoard[r]?.[c] === 0 &&
+        (effectiveInitialBoard[r]?.[c] ?? 0) === 0 &&
         board[r]?.[c] !== solutionBoard[r]?.[c]
       ) {
         return { r, c };
@@ -251,7 +373,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     let firstWrong: { r: number; c: number } | null = null;
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
-        if (initialBoard[r]?.[c] !== 0) continue;
+        if ((effectiveInitialBoard[r]?.[c] ?? 0) !== 0) continue;
         if (board[r]?.[c] === 0) {
           return { r, c };
         }
@@ -261,7 +383,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
       }
     }
     return firstWrong;
-  }, [puzzle, board, selected]);
+  }, [puzzle, effectiveInitialBoard, board, selected]);
 
   const hintsRemaining = Math.max(0, SUDOKU_HINT_LIMIT - hintsUsed);
   const canHint = hintsRemaining > 0 && hintTarget !== null;
@@ -281,17 +403,60 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     hintsUsedRef.current = nextHintsUsed;
     setHintsUsed(nextHintsUsed);
 
-    pushHistory(board, notes);
+    const nextHintedCells: [number, number][] = hintedCellsRef.current.some(
+      ([hr, hc]) => hr === r && hc === c
+    )
+      ? hintedCellsRef.current
+      : [...hintedCellsRef.current, [r, c]];
+    hintedCellsRef.current = nextHintedCells;
+    setHintedCells(nextHintedCells);
+
     const nextBoard = cloneSudokuBoard(board);
     nextBoard[r][c] = answer;
+    const nextNotes = clearRelatedNotes(notes, r, c, answer);
+
+    // ヒントで確定したマスを初期数字と同等に扱うため、Undo履歴からも戻せないように同期する
+    replaceAllUndoHistory((prevHistory) => {
+      const updated = prevHistory.map((entry) => {
+        const updatedBoard = cloneSudokuBoard(entry.board);
+        updatedBoard[r][c] = answer;
+        const updatedNotes = clearRelatedNotes(entry.notes, r, c, answer);
+        return { board: updatedBoard, notes: updatedNotes };
+      });
+      const deduped: SudokuHistoryEntry[] = [];
+      for (const entry of updated) {
+        const last = deduped[deduped.length - 1];
+        if (
+          last &&
+          areBoardsEqual(last.board, entry.board) &&
+          areNotesEqual(last.notes, entry.notes)
+        ) {
+          continue;
+        }
+        deduped.push(entry);
+      }
+      while (deduped.length > 0) {
+        const tail = deduped[deduped.length - 1];
+        if (
+          areBoardsEqual(tail.board, nextBoard) &&
+          areNotesEqual(tail.notes, nextNotes)
+        ) {
+          deduped.pop();
+        } else {
+          break;
+        }
+      }
+      return deduped;
+    });
+
     setBoard(nextBoard);
-    setNotes(clearRelatedNotes(notes, r, c, answer));
+    setNotes(nextNotes);
     setSelected({ r, c });
 
     if (isSudokuCleared(nextBoard)) {
       onClear();
     }
-  }, [puzzle, hintTarget, board, notes, pushHistory, onClear]);
+  }, [puzzle, hintTarget, board, notes, replaceAllUndoHistory, onClear]);
 
   // キーボード操作対応
   useEffect(() => {
@@ -337,6 +502,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
   return {
     board,
+    effectiveInitialBoard,
     notes,
     duplicates,
     selected,
@@ -344,6 +510,7 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     canUndo,
     canHint,
     hintsUsed,
+    hintedCells,
     hintsRemaining,
     hintLimit: SUDOKU_HINT_LIMIT,
     setSelected,
