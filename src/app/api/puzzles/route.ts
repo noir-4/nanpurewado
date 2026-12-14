@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getServerPuzzles } from '@/lib/puzzleServer';
+import { getFreshServerPuzzles } from '@/lib/puzzleServer';
 import { toPuzzleListItem } from '@/lib/seo';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
-  const { puzzles, loaded } = await getServerPuzzles();
+  const { puzzles, loaded } = await getFreshServerPuzzles();
   if (!loaded) {
     return NextResponse.json(
       { error: 'パズル一覧の取得に失敗しました。' },
@@ -15,7 +17,7 @@ export async function GET() {
     { puzzles: puzzles.map(toPuzzleListItem) },
     {
       headers: {
-        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
+        'Cache-Control': 'no-store',
       },
     }
   );

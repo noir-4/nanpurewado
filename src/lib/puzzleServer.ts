@@ -20,6 +20,8 @@ export interface ServerPuzzleResult {
   loaded: boolean;
 }
 
+export const PUZZLES_CACHE_TAG = 'puzzles-list';
+
 const NOT_FOUND_SENTINEL = 'PUZZLE_NOT_FOUND';
 
 async function withRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
@@ -43,7 +45,7 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
 const fetchCachedPuzzles = unstable_cache(
   async () => withRetry(() => puzzleRepository.getPuzzles()),
   ['server-puzzles-list'],
-  { revalidate: 60 }
+  { revalidate: 60, tags: [PUZZLES_CACHE_TAG] }
 );
 
 const fetchCachedPuzzleById = unstable_cache(
@@ -61,7 +63,7 @@ const fetchCachedPuzzleById = unstable_cache(
 );
 
 /**
- * サーバーコンポーネント / sitemap 用に公開パズル一覧を安全に取得する。
+ * サーバーコンポーネント / sitemap 用に公開パズル一覧を安全に取得する（キャッシュあり）。
  * ローカル未設定やビルド時接続不可でも例外を投げず loaded: false を返す。
  */
 export const getServerPuzzles = cache(
@@ -74,6 +76,25 @@ export const getServerPuzzles = cache(
       return { puzzles, loaded: true };
     } catch (err) {
       console.warn('[SEO/SSR] Failed to fetch puzzles on server:', err);
+      return { puzzles: [], loaded: false };
+    }
+  }
+);
+
+/**
+ * トップページや一覧API向けに、キャッシュを経由せず最新の公開パズル一覧を取得する。
+ * 新規投稿や通報による非公開化を即座に反映させるために使用する。
+ */
+export const getFreshServerPuzzles = cache(
+  async (): Promise<ServerPuzzlesResult> => {
+    if (!hasFirebaseConfig()) {
+      return { puzzles: [], loaded: false };
+    }
+    try {
+      const puzzles = await withRetry(() => puzzleRepository.getPuzzles());
+      return { puzzles, loaded: true };
+    } catch (err) {
+      console.warn('[SSR] Failed to fetch fresh puzzles on server:', err);
       return { puzzles: [], loaded: false };
     }
   }

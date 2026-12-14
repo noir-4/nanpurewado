@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { HomeClient } from '@/components/home/HomeClient';
 import { JsonLd } from '@/components/JsonLd';
-import { getServerPuzzles } from '@/lib/puzzleServer';
+import { getFreshServerPuzzles } from '@/lib/puzzleServer';
 import {
   buildFaqJsonLd,
   buildPuzzleListJsonLd,
@@ -13,7 +13,7 @@ import { SITE_DEFAULT_TITLE, SITE_DESCRIPTION } from '@/lib/site';
 import { PuzzleListItem } from '@/types/puzzle';
 import { BookOpen, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: {
@@ -112,7 +112,7 @@ function LatestPuzzleSection({
 }
 
 export default async function HomePage() {
-  const { puzzles, loaded } = await getServerPuzzles();
+  const { puzzles, loaded } = await getFreshServerPuzzles();
   const puzzleListItems = puzzles.map(toPuzzleListItem);
   const latestSudokus = puzzleListItems
     .filter((p) => p.type === 'sudoku')

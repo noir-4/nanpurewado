@@ -16,6 +16,7 @@ import { getErrorCode, getFirebaseFriendlyError } from '@/lib/formatters';
 import { useSudokuCreator } from '@/hooks/useSudokuCreator';
 import { useCrosswordCreator } from '@/hooks/useCrosswordCreator';
 import { useCreateDraft } from '@/hooks/useCreateDraft';
+import { revalidatePuzzleList } from '@/app/actions/revalidatePuzzles';
 import { SudokuCreator } from '@/components/sudoku/SudokuCreator';
 import { ArrowLeft, Grid3X3, Hash, Trash2 } from 'lucide-react';
 
@@ -145,6 +146,11 @@ export function CreatePuzzleClient() {
       );
       const created = await puzzleRepository.createPuzzle(input);
       clearAfterPublish();
+      try {
+        await revalidatePuzzleList();
+      } catch (revalidateErr) {
+        console.warn('Failed to revalidate puzzle list:', revalidateErr);
+      }
       router.push(`/play/${created.id}`);
     } catch (err) {
       console.error(`Failed to publish ${input.type} puzzle:`, err);
@@ -289,18 +295,26 @@ export function CreatePuzzleClient() {
 
           {dailyQuota ? (
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-sm font-bold sm:px-4 sm:py-2 sm:text-base ${
                 isDailyLimitReached
                   ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/60 dark:text-rose-300'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
-              {isDailyLimitReached
-                ? `本日の投稿上限（${dailyQuota.limit}問）に到達`
-                : `本日の残り投稿枠：${dailyQuota.remaining} / ${dailyQuota.limit}問`}
+              {isDailyLimitReached ? (
+                `本日の投稿上限（${dailyQuota.limit}問）に到達`
+              ) : (
+                <>
+                  <span>本日の残り投稿枠：</span>
+                  <span className="text-base font-extrabold text-sky-700 tabular-nums sm:text-lg dark:text-sky-300">
+                    {dailyQuota.remaining}
+                  </span>
+                  <span className="tabular-nums">/ {dailyQuota.limit}問</span>
+                </>
+              )}
             </span>
           ) : isLoadingQuota ? (
-            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500">
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-sm font-medium text-slate-400 sm:px-4 sm:py-2 sm:text-base dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500">
               本日の投稿枠を確認中...
             </span>
           ) : null}
@@ -313,7 +327,7 @@ export function CreatePuzzleClient() {
         )}
 
         {isDailyLimitReached && (
-          <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200">
+          <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200">
             本日の投稿上限（1日{dailyQuota.limit}
             問）に達しました。日本時間の0時以降にまた投稿できます。
           </div>
