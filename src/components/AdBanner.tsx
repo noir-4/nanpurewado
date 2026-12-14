@@ -1,12 +1,16 @@
 import React from 'react';
 import { Megaphone } from 'lucide-react';
 
+export const ADS_ENABLED = false;
+
 export interface AdBannerProps {
   slot?: 'infeed' | 'play-bottom' | 'modal' | string;
   className?: string;
 }
 
 export function AdBanner({ slot = 'infeed', className = '' }: AdBannerProps) {
+  if (!ADS_ENABLED) return null;
+
   return (
     <div
       className={`rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-900/60 ${className}`}

@@ -9,7 +9,7 @@ import {
   loadCachedPuzzleList,
   saveCachedPuzzleList,
 } from '@/lib/playStorage';
-import { AdBanner } from '@/components/AdBanner';
+import { ADS_ENABLED, AdBanner } from '@/components/AdBanner';
 import { PuzzleCard } from '@/components/home/PuzzleCard';
 import { HomeFilterBar, SortOrder } from '@/components/home/HomeFilterBar';
 import { ChevronDown, PlusCircle, RefreshCw } from 'lucide-react';
@@ -320,15 +320,16 @@ export function HomeClient({
                 />
 
                 {/* インフィード広告プレースホルダー（2件目の直後、または一覧末尾に1枠以上表示） */}
-                {(index === 1 ||
-                  (visiblePuzzles.length === 1 && index === 0)) && (
-                  <div className="flex items-stretch">
-                    <AdBanner
-                      slot="infeed"
-                      className="flex w-full flex-col justify-center"
-                    />
-                  </div>
-                )}
+                {ADS_ENABLED &&
+                  (index === 1 ||
+                    (visiblePuzzles.length === 1 && index === 0)) && (
+                    <div className="flex items-stretch">
+                      <AdBanner
+                        slot="infeed"
+                        className="flex w-full flex-col justify-center"
+                      />
+                    </div>
+                  )}
               </React.Fragment>
             ))}
           </div>

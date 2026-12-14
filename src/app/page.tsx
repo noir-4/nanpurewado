@@ -49,7 +49,6 @@ interface LatestPuzzleSectionProps {
   title: string;
   guideHref: string;
   guideLabel: string;
-  accent: 'sky' | 'indigo';
   items: PuzzleListItem[];
 }
 
@@ -58,19 +57,9 @@ function LatestPuzzleSection({
   title,
   guideHref,
   guideLabel,
-  accent,
   items,
 }: LatestPuzzleSectionProps) {
   if (items.length === 0) return null;
-
-  const linkClass =
-    accent === 'sky'
-      ? 'text-sky-700 dark:text-sky-400'
-      : 'text-indigo-700 dark:text-indigo-400';
-  const itemHoverClass =
-    accent === 'sky'
-      ? 'hover:border-sky-300 hover:text-sky-700 dark:hover:border-sky-600 dark:hover:text-sky-400'
-      : 'hover:border-indigo-300 hover:text-indigo-700 dark:hover:border-indigo-600 dark:hover:text-indigo-400';
 
   return (
     <section
@@ -86,7 +75,7 @@ function LatestPuzzleSection({
         </h2>
         <Link
           href={guideHref}
-          className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline ${linkClass}`}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
         >
           <span>{guideLabel}</span>
           <ArrowRight className="h-3.5 w-3.5" />
@@ -97,7 +86,7 @@ function LatestPuzzleSection({
           <li key={item.id}>
             <Link
               href={`/play/${item.id}`}
-              className={`flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 ${itemHoverClass}`}
+              className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-sky-300 hover:text-sky-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-600 dark:hover:text-sky-400"
             >
               <span className="truncate">{item.title}</span>
               <span className="ml-2 shrink-0 text-[11px] font-normal text-slate-500 dark:text-slate-400">
@@ -133,7 +122,6 @@ export default async function HomePage() {
         title="新着ナンプレ"
         guideHref="/guide/sudoku"
         guideLabel="ナンプレの遊び方"
-        accent="sky"
         items={latestSudokus}
       />
 
@@ -142,7 +130,6 @@ export default async function HomePage() {
         title="新着クロスワード"
         guideHref="/guide/crossword"
         guideLabel="クロスワードの作り方"
-        accent="indigo"
         items={latestCrosswords}
       />
 
@@ -189,7 +176,7 @@ export default async function HomePage() {
             </p>
             <Link
               href="/guide/crossword"
-              className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>クロスワードの作り方</span>

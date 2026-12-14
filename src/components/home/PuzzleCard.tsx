@@ -31,13 +31,7 @@ export function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
-                puzzle.type === 'sudoku'
-                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
-                  : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
-              }`}
-            >
+            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
               {puzzle.type === 'sudoku' ? (
                 <Grid3X3 className="h-3 w-3" />
               ) : (
@@ -113,9 +107,7 @@ export function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
           className={`flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold text-white transition sm:text-sm ${
             isCleared
               ? 'bg-emerald-600 hover:bg-emerald-700'
-              : puzzle.type === 'sudoku'
-                ? 'bg-sky-600 hover:bg-sky-700'
-                : 'bg-indigo-600 hover:bg-indigo-700'
+              : 'bg-sky-600 hover:bg-sky-700'
           }`}
         >
           {isCleared ? (

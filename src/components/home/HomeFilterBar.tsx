@@ -66,21 +66,15 @@ export function HomeFilterBar({
                 label: 'ナンプレ',
                 count: sudokuCount,
                 Icon: Grid3X3,
-                activeText: 'text-sky-700 dark:text-sky-300',
-                activeBadge:
-                  'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
               },
               {
                 type: 'crossword' as const,
                 label: 'クロスワード',
                 count: crosswordCount,
                 Icon: Hash,
-                activeText: 'text-indigo-700 dark:text-indigo-300',
-                activeBadge:
-                  'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
               },
             ] as const
-          ).map(({ type, label, count, Icon, activeText, activeBadge }) => {
+          ).map(({ type, label, count, Icon }) => {
             const isActive = activeTab === type;
             return (
               <button
@@ -91,7 +85,7 @@ export function HomeFilterBar({
                 onClick={() => onSelectTab(type)}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold whitespace-nowrap transition sm:gap-2 sm:px-5 sm:text-sm ${
                   isActive
-                    ? `bg-white dark:bg-slate-900 ${activeText}`
+                    ? 'bg-white text-sky-700 dark:bg-slate-900 dark:text-sky-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
@@ -100,7 +94,7 @@ export function HomeFilterBar({
                 <span
                   className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-xs ${
                     isActive
-                      ? activeBadge
+                      ? 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300'
                       : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                   }`}
                 >
