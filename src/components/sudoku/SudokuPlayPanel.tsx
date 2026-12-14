@@ -14,6 +14,8 @@ export interface SudokuPlayPanelProps {
   isNoteMode: boolean;
   canUndo: boolean;
   canHint: boolean;
+  hintsRemaining: number;
+  hintLimit: number;
   onSelectCell: (r: number, c: number) => void;
   onToggleNoteMode: (noteMode: boolean) => void;
   onInputNumber: (num: number) => void;
@@ -25,6 +27,8 @@ interface SudokuToolBarProps {
   isNoteMode: boolean;
   canUndo: boolean;
   canHint: boolean;
+  hintsRemaining: number;
+  hintLimit: number;
   onToggleNoteMode: (noteMode: boolean) => void;
   onErase: () => void;
   onUndo: () => void;
@@ -35,6 +39,8 @@ function SudokuToolBar({
   isNoteMode,
   canUndo,
   canHint,
+  hintsRemaining,
+  hintLimit,
   onToggleNoteMode,
   onErase,
   onUndo,
@@ -105,15 +111,26 @@ function SudokuToolBar({
         type="button"
         disabled={!canHint}
         onClick={onHint}
-        aria-label="ヒント（1マスだけ答えを開く）"
-        title="ヒント：1マスだけ答えを開く"
-        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition ${
+        aria-label={
+          hintsRemaining > 0
+            ? `ヒント（1マスだけ答えを開く・残り${hintsRemaining}回）`
+            : `ヒント（上限の${hintLimit}回に達しました）`
+        }
+        title={
+          hintsRemaining > 0
+            ? `ヒント：1マスだけ答えを開く（残り${hintsRemaining}/${hintLimit}回）`
+            : `ヒントは1問につき${hintLimit}回までです`
+        }
+        className={`flex h-11 touch-manipulation items-center justify-center gap-0.5 rounded-lg border transition sm:gap-1 ${
           canHint
             ? 'border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 hover:text-amber-700 active:scale-95 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-400 dark:hover:bg-amber-950'
             : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
         }`}
       >
-        <Lightbulb className="h-5 w-5" aria-hidden="true" />
+        <Lightbulb className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+        <span className="text-[11px] leading-none font-bold tabular-nums sm:text-xs">
+          {hintsRemaining}/{hintLimit}
+        </span>
       </button>
     </div>
   );
@@ -196,6 +213,8 @@ export function SudokuPlayPanel({
   isNoteMode,
   canUndo,
   canHint,
+  hintsRemaining,
+  hintLimit,
   onSelectCell,
   onToggleNoteMode,
   onInputNumber,
@@ -234,6 +253,8 @@ export function SudokuPlayPanel({
                 isNoteMode={isNoteMode}
                 canUndo={canUndo}
                 canHint={canHint}
+                hintsRemaining={hintsRemaining}
+                hintLimit={hintLimit}
                 onToggleNoteMode={onToggleNoteMode}
                 onErase={() => onInputNumber(0)}
                 onUndo={onUndo}
@@ -257,6 +278,8 @@ export function SudokuPlayPanel({
             isNoteMode={isNoteMode}
             canUndo={canUndo}
             canHint={canHint}
+            hintsRemaining={hintsRemaining}
+            hintLimit={hintLimit}
             onToggleNoteMode={onToggleNoteMode}
             onErase={() => onInputNumber(0)}
             onUndo={onUndo}

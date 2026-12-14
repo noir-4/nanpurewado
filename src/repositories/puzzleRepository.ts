@@ -15,7 +15,7 @@ import type { Timestamp } from 'firebase/firestore';
 
 export const REPORT_HIDE_THRESHOLD = 3;
 
-export const DAILY_POST_LIMIT = 1;
+export const DAILY_POST_LIMIT = 10;
 
 export const REPORTED_PUZZLES_COLLECTION = 'reported_puzzles';
 
@@ -231,7 +231,7 @@ export const puzzleRepository = {
 
   /**
    * 新規パズルを種別ごとのコレクションに保存する（searchKeywords自動生成・boardDataのJSON文字列化を内部で実行）
-   * Firestoreルールと連携し、匿名UIDごとの日次投稿回数（1日1問まで）を同一トランザクションで検証・更新する
+   * Firestoreルールと連携し、匿名UIDごとの日次投稿回数（1日10問まで）を同一トランザクションで検証・更新する
    */
   async createPuzzle(input: CreatePuzzleInput): Promise<BasePuzzle> {
     const cleanTitle = input.title.trim().slice(0, 100);

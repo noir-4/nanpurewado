@@ -9,6 +9,7 @@ export interface SavedPlayProgress {
   type: PuzzleType;
   sudokuBoard?: number[][];
   sudokuNotes?: number[][][];
+  sudokuHintsUsed?: number;
   cwInputs?: string[][];
   elapsedSeconds: number;
   isCleared: boolean;

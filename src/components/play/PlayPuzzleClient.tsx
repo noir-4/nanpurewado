@@ -423,6 +423,7 @@ export function PlayPuzzleClient({
       type: puzzle.type,
       sudokuBoard: isSudokuPuzzle(puzzle) ? sudoku.board : undefined,
       sudokuNotes: isSudokuPuzzle(puzzle) ? sudoku.notes : undefined,
+      sudokuHintsUsed: isSudokuPuzzle(puzzle) ? sudoku.hintsUsed : undefined,
       cwInputs: isCrosswordPuzzle(puzzle) ? crossword.inputs : undefined,
       elapsedSeconds: elapsedSecondsRef.current,
       isCleared,
@@ -434,6 +435,7 @@ export function PlayPuzzleClient({
     puzzleId,
     sudoku.board,
     sudoku.notes,
+    sudoku.hintsUsed,
     crossword.inputs,
     isCleared,
   ]);
@@ -505,7 +507,7 @@ export function PlayPuzzleClient({
     }
     setIsCleared(false);
     if (isSudokuPuzzle(puzzle)) {
-      resetSudoku(puzzle.boardData);
+      resetSudoku(puzzle.boardData, { resetHints: isCleared });
     } else {
       resetCrossword(puzzle.boardData);
     }
@@ -597,6 +599,8 @@ export function PlayPuzzleClient({
           isNoteMode={sudoku.isNoteMode}
           canUndo={sudoku.canUndo}
           canHint={sudoku.canHint}
+          hintsRemaining={sudoku.hintsRemaining}
+          hintLimit={sudoku.hintLimit}
           onSelectCell={(r, c) => sudoku.setSelected({ r, c })}
           onToggleNoteMode={sudoku.setIsNoteMode}
           onInputNumber={sudoku.handleInput}

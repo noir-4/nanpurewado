@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SudokuBoardData, SudokuPuzzle } from '@/types/puzzle';
 import {
   cloneSudokuBoard,
@@ -10,9 +10,17 @@ import {
 import { SavedPlayProgress } from '@/lib/playStorage';
 import { isUndoShortcut, useUndoHistory } from '@/hooks/useUndoHistory';
 
+export const SUDOKU_HINT_LIMIT = 3;
+
 interface SudokuHistoryEntry {
   board: number[][];
   notes: number[][][];
+}
+
+function sanitizeHintsUsed(raw: unknown): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(SUDOKU_HINT_LIMIT, Math.floor(num));
 }
 
 function createEmptyNotes(): number[][][] {
@@ -78,6 +86,8 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     () => (puzzle ? findFirstEmptyCell(puzzle.boardData.initialBoard) : { r: 0, c: 0 })
   );
   const [isNoteMode, setIsNoteMode] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const hintsUsedRef = useRef(0);
   const undoHistory = useUndoHistory<SudokuHistoryEntry>();
   const { push: pushUndoEntry, pop: popUndoEntry, clear: clearUndoHistory } =
     undoHistory;
@@ -113,6 +123,11 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
             ? savedProgress.sudokuNotes
             : createEmptyNotes()
         );
+        const restoredHintsUsed = sanitizeHintsUsed(
+          savedProgress.sudokuHintsUsed
+        );
+        hintsUsedRef.current = restoredHintsUsed;
+        setHintsUsed(restoredHintsUsed);
         return {
           elapsedSeconds: Number(savedProgress.elapsedSeconds ?? 0),
           isCleared: Boolean(savedProgress.isCleared),
@@ -121,16 +136,22 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
 
       setBoard(cloneSudokuBoard(bd.initialBoard));
       setNotes(createEmptyNotes());
+      hintsUsedRef.current = 0;
+      setHintsUsed(0);
       return { elapsedSeconds: 0, isCleared: false };
     },
     [clearUndoHistory]
   );
 
   const reset = useCallback(
-    (bd: SudokuBoardData) => {
+    (bd: SudokuBoardData, options?: { resetHints?: boolean }) => {
       setBoard(cloneSudokuBoard(bd.initialBoard));
       setNotes(createEmptyNotes());
       setSelected(findFirstEmptyCell(bd.initialBoard));
+      if (options?.resetHints) {
+        hintsUsedRef.current = 0;
+        setHintsUsed(0);
+      }
       clearUndoHistory();
     },
     [clearUndoHistory]
@@ -242,13 +263,23 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     return firstWrong;
   }, [puzzle, board, selected]);
 
-  const canHint = hintTarget !== null;
+  const hintsRemaining = Math.max(0, SUDOKU_HINT_LIMIT - hintsUsed);
+  const canHint = hintsRemaining > 0 && hintTarget !== null;
 
   const handleHint = useCallback(() => {
-    if (!puzzle || !hintTarget) return;
+    if (!puzzle || !hintTarget || hintsUsedRef.current >= SUDOKU_HINT_LIMIT) {
+      return;
+    }
     const { r, c } = hintTarget;
     const answer = puzzle.boardData.solutionBoard[r]?.[c] ?? 0;
     if (answer < 1 || answer > 9) return;
+
+    const nextHintsUsed = Math.min(
+      SUDOKU_HINT_LIMIT,
+      hintsUsedRef.current + 1
+    );
+    hintsUsedRef.current = nextHintsUsed;
+    setHintsUsed(nextHintsUsed);
 
     pushHistory(board, notes);
     const nextBoard = cloneSudokuBoard(board);
@@ -312,6 +343,9 @@ export function useSudokuPlay({ puzzle, onClear }: UseSudokuPlayOptions) {
     isNoteMode,
     canUndo,
     canHint,
+    hintsUsed,
+    hintsRemaining,
+    hintLimit: SUDOKU_HINT_LIMIT,
     setSelected,
     setIsNoteMode,
     handleInput,

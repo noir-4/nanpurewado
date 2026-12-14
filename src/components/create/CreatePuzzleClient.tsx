@@ -150,7 +150,7 @@ export function CreatePuzzleClient() {
       console.error(`Failed to publish ${input.type} puzzle:`, err);
       if (getErrorCode(err) === 'daily-post-limit-exceeded') {
         setDailyQuota((prev) => {
-          const limit = prev?.limit ?? 1;
+          const limit = prev?.limit ?? 10;
           return { used: limit, limit, remaining: 0 };
         });
       }
