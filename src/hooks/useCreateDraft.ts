@@ -132,6 +132,7 @@ export function useCreateDraft({
 
   const clearAfterPublish = useCallback(() => {
     latestDraftRef.current = null;
+    hasInitializedAutoSaveRef.current = false;
     clearCreateDraft();
   }, []);
 

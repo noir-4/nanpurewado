@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PuzzleType, SudokuBoardData } from '@/types/puzzle';
 import type {
@@ -17,6 +16,10 @@ import { useSudokuCreator } from '@/hooks/useSudokuCreator';
 import { useCrosswordCreator } from '@/hooks/useCrosswordCreator';
 import { useCreateDraft } from '@/hooks/useCreateDraft';
 import { SudokuCreator } from '@/components/sudoku/SudokuCreator';
+import {
+  PublishSuccessModal,
+  type PublishedPuzzleInfo,
+} from '@/components/create/PublishSuccessModal';
 import { ArrowLeft, Grid3X3, Hash, Trash2 } from 'lucide-react';
 
 const CrosswordCreator = dynamic(
@@ -32,13 +35,13 @@ const CrosswordCreator = dynamic(
 );
 
 export function CreatePuzzleClient() {
-  const router = useRouter();
-
   const [puzzleType, setPuzzleType] = useState<PuzzleType>('sudoku');
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [publishedPuzzle, setPublishedPuzzle] =
+    useState<PublishedPuzzleInfo | null>(null);
   const [dailyQuota, setDailyQuota] = useState<DailyPostQuotaStatus | null>(
     null
   );
@@ -76,7 +79,13 @@ export function CreatePuzzleClient() {
         }
       }
     })();
-    return () => {
+    const handleClosePublishModal = useCallback(() => {
+    setPublishedPuzzle(null);
+    clearAfterPublish();
+    handleResetAll();
+  }, [clearAfterPublish, handleResetAll]);
+
+  return () => {
       active = false;
     };
   }, []);
@@ -160,19 +169,27 @@ export function CreatePuzzleClient() {
         window.clearTimeout(timeoutId);
       }
       clearAfterPublish();
-      // キャッシュ更新は非同期で実行し、公開直後の画面遷移をブロックしない
+      // キャッシュ更新は非同期で実行
       void fetch('/api/puzzles/revalidate', {
         method: 'POST',
         keepalive: true,
       }).catch(() => {});
-      const targetPath = `/play/${created.id}`;
-      router.push(targetPath);
-      // 万一クライアント遷移が遅延・停止した場合のフォールバック
-      window.setTimeout(() => {
-        if (window.location.pathname === '/create') {
-          window.location.assign(targetPath);
-        }
-      }, 4000);
+      setDailyQuota((prev) => {
+        if (!prev) return prev;
+        const used = Math.min(prev.limit, prev.used + 1);
+        return {
+          used,
+          limit: prev.limit,
+          remaining: Math.max(0, prev.limit - used),
+        };
+      });
+      setPublishedPuzzle({
+        id: created.id,
+        type: created.type,
+        title: created.title,
+        author: created.author,
+      });
+      setIsSubmitting(false);
     } catch (err) {
       if (timeoutId !== undefined) {
         window.clearTimeout(timeoutId);
@@ -271,6 +288,12 @@ export function CreatePuzzleClient() {
       boardData: cwBoardData,
     });
   }
+
+  const handleClosePublishModal = useCallback(() => {
+    setPublishedPuzzle(null);
+    clearAfterPublish();
+    handleResetAll();
+  }, [clearAfterPublish, handleResetAll]);
 
   return (
     <div className="space-y-6">
@@ -495,6 +518,13 @@ export function CreatePuzzleClient() {
           onUpdateAcrossClue={crossword.updateAcrossClue}
           onUpdateDownClue={crossword.updateDownClue}
           onPublish={handlePublish}
+        />
+      )}
+      {/* 公開完了モーダル */}
+      {publishedPuzzle && (
+        <PublishSuccessModal
+          puzzle={publishedPuzzle}
+          onClose={handleClosePublishModal}
         />
       )}
     </div>
