@@ -79,13 +79,7 @@ export function CreatePuzzleClient() {
         }
       }
     })();
-    const handleClosePublishModal = useCallback(() => {
-    setPublishedPuzzle(null);
-    clearAfterPublish();
-    handleResetAll();
-  }, [clearAfterPublish, handleResetAll]);
-
-  return () => {
+    return () => {
       active = false;
     };
   }, []);
