@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PuzzleType } from '@/types/puzzle';
 import { getAbsoluteUrl } from '@/lib/site';
+import { isPuzzleFavorited, toggleFavoritePuzzle } from '@/lib/playStorage';
 import {
   Check,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   Play,
   Share2,
   Sparkles,
+  Star,
 } from 'lucide-react';
 
 export interface PublishedPuzzleInfo {
@@ -31,6 +33,7 @@ export function PublishSuccessModal({
   onClose,
 }: PublishSuccessModalProps) {
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [shareUrl, setShareUrl] = useState(() =>
     getAbsoluteUrl(`/play/${puzzle.id}`)
   );
@@ -43,8 +46,13 @@ export function PublishSuccessModal({
     if (typeof window !== 'undefined') {
       setShareUrl(`${window.location.origin}/play/${puzzle.id}`);
       setCanNativeShare(typeof navigator.share === 'function');
+      setIsFavorite(isPuzzleFavorited(puzzle.id));
     }
   }, [puzzle.id]);
+
+  function handleToggleFavorite() {
+    setIsFavorite(toggleFavoritePuzzle(puzzle.id));
+  }
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -131,7 +139,7 @@ export function PublishSuccessModal({
           </p>
         </div>
 
-        {/* 遷移メニュー（プレイ画面・パズル一覧） */}
+        {/* 遷移・お気に入りメニュー */}
         <div className="space-y-2.5">
           <Link
             href={`/play/${puzzle.id}`}
@@ -141,13 +149,35 @@ export function PublishSuccessModal({
             <span>プレイ画面へ</span>
           </Link>
 
-          <Link
-            href="/"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <LayoutGrid className="h-4 w-4" />
-            <span>パズル一覧へ</span>
-          </Link>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              href="/"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-50 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <LayoutGrid className="h-4 w-4 shrink-0" />
+              <span>パズル一覧へ</span>
+            </Link>
+
+            <button
+              type="button"
+              aria-pressed={isFavorite}
+              onClick={handleToggleFavorite}
+              className={`flex items-center justify-center gap-1.5 rounded-lg border py-2.5 text-xs font-semibold whitespace-nowrap transition sm:text-sm ${
+                isFavorite
+                  ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-950'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <Star
+                className={`h-4 w-4 shrink-0 ${
+                  isFavorite
+                    ? 'fill-current text-amber-500 dark:text-amber-400'
+                    : ''
+                }`}
+              />
+              <span>{isFavorite ? 'お気に入り済み' : 'お気に入り登録'}</span>
+            </button>
+          </div>
         </div>
 
         {/* 共有セクション */}

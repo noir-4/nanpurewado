@@ -37,27 +37,30 @@ export function PuzzleCard({
       }`}
     >
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
               {puzzle.type === 'sudoku' ? (
-                <Grid3X3 className="h-3 w-3" />
+                <Grid3X3 className="h-3 w-3 shrink-0" />
               ) : (
-                <Hash className="h-3 w-3" />
+                <Hash className="h-3 w-3 shrink-0" />
               )}
               <span>
                 {puzzle.type === 'sudoku' ? 'ナンプレ' : 'クロスワード'}
               </span>
             </span>
             {isCleared && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                <CheckCircle2 className="h-3 w-3" />
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                <CheckCircle2 className="h-3 w-3 shrink-0" />
                 <span>クリア済み</span>
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex min-w-0 items-center gap-1">
+            <span
+              title={puzzle.shortSpec}
+              className="truncate text-[11px] text-slate-500 dark:text-slate-400"
+            >
               {puzzle.shortSpec}
             </span>
             <button
