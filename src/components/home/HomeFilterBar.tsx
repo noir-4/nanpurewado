@@ -4,6 +4,7 @@ import React from 'react';
 import { PuzzleType } from '@/types/puzzle';
 import {
   ArrowUpDown,
+  CheckCircle2,
   Filter,
   Grid3X3,
   Hash,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export type SortOrder = 'newest' | 'popular' | 'cleared';
+export type ClearFilter = 'all' | 'uncleared' | 'cleared';
 
 const SORT_OPTIONS: ReadonlyArray<{ value: SortOrder; label: string }> = [
   { value: 'newest', label: '新着順' },
@@ -25,14 +27,14 @@ export interface HomeFilterBarProps {
   crosswordCount: number;
   searchQuery: string;
   sortOrder: SortOrder;
-  onlyUncleared: boolean;
+  clearFilter: ClearFilter;
   onlyFavorites: boolean;
   totalFilteredCount: number;
   visibleCount: number;
   onSelectTab: (tab: PuzzleType) => void;
   onChangeSearch: (value: string) => void;
   onChangeSort: (order: SortOrder) => void;
-  onToggleOnlyUncleared: () => void;
+  onChangeClearFilter: (filter: ClearFilter) => void;
   onToggleOnlyFavorites: () => void;
 }
 
@@ -42,14 +44,14 @@ export function HomeFilterBar({
   crosswordCount,
   searchQuery,
   sortOrder,
-  onlyUncleared,
+  clearFilter,
   onlyFavorites,
   totalFilteredCount,
   visibleCount,
   onSelectTab,
   onChangeSearch,
   onChangeSort,
-  onToggleOnlyUncleared,
+  onChangeClearFilter,
   onToggleOnlyFavorites,
 }: HomeFilterBarProps) {
   return (
@@ -151,7 +153,7 @@ export function HomeFilterBar({
         </div>
       </div>
 
-      {/* 絞り込みチップ（未クリアのみ） & 件数表示 */}
+      {/* 絞り込みチップ（未クリア・クリア済み・お気に入り） & 件数表示 */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
@@ -161,15 +163,35 @@ export function HomeFilterBar({
 
           <button
             type="button"
-            aria-pressed={onlyUncleared}
-            onClick={onToggleOnlyUncleared}
+            aria-pressed={clearFilter === 'uncleared'}
+            onClick={() =>
+              onChangeClearFilter(
+                clearFilter === 'uncleared' ? 'all' : 'uncleared'
+              )
+            }
             className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
-              onlyUncleared
+              clearFilter === 'uncleared'
                 ? 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
-            <span>未クリアのみ</span>
+            <span>未クリア</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={clearFilter === 'cleared'}
+            onClick={() =>
+              onChangeClearFilter(clearFilter === 'cleared' ? 'all' : 'cleared')
+            }
+            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              clearFilter === 'cleared'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>クリア済み</span>
           </button>
 
           <button
@@ -189,7 +211,7 @@ export function HomeFilterBar({
                   : ''
               }`}
             />
-            <span>お気に入りのみ</span>
+            <span>お気に入り</span>
           </button>
         </div>
 
