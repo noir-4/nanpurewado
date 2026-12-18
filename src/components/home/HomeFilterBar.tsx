@@ -8,6 +8,7 @@ import {
   Grid3X3,
   Hash,
   Search,
+  Star,
 } from 'lucide-react';
 
 export type SortOrder = 'newest' | 'popular' | 'cleared';
@@ -25,12 +26,14 @@ export interface HomeFilterBarProps {
   searchQuery: string;
   sortOrder: SortOrder;
   onlyUncleared: boolean;
+  onlyFavorites: boolean;
   totalFilteredCount: number;
   visibleCount: number;
   onSelectTab: (tab: PuzzleType) => void;
   onChangeSearch: (value: string) => void;
   onChangeSort: (order: SortOrder) => void;
   onToggleOnlyUncleared: () => void;
+  onToggleOnlyFavorites: () => void;
 }
 
 export function HomeFilterBar({
@@ -40,12 +43,14 @@ export function HomeFilterBar({
   searchQuery,
   sortOrder,
   onlyUncleared,
+  onlyFavorites,
   totalFilteredCount,
   visibleCount,
   onSelectTab,
   onChangeSearch,
   onChangeSort,
   onToggleOnlyUncleared,
+  onToggleOnlyFavorites,
 }: HomeFilterBarProps) {
   return (
     <section
@@ -165,6 +170,26 @@ export function HomeFilterBar({
             }`}
           >
             <span>未クリアのみ</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={onlyFavorites}
+            onClick={onToggleOnlyFavorites}
+            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              onlyFavorites
+                ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            <Star
+              className={`h-3.5 w-3.5 ${
+                onlyFavorites
+                  ? 'fill-current text-amber-500 dark:text-amber-400'
+                  : ''
+              }`}
+            />
+            <span>お気に入りのみ</span>
           </button>
         </div>
 

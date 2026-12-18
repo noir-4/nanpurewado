@@ -7,7 +7,9 @@ import { getFirebaseFriendlyError } from '@/lib/formatters';
 import {
   getClearedPuzzleIds,
   loadCachedPuzzleList,
+  loadFavoritePuzzleIds,
   saveCachedPuzzleList,
+  toggleFavoritePuzzle,
 } from '@/lib/playStorage';
 import { ADS_ENABLED, AdBanner } from '@/components/AdBanner';
 import { PuzzleCard } from '@/components/home/PuzzleCard';
@@ -65,9 +67,11 @@ export function HomeClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [onlyUncleared, setOnlyUncleared] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [puzzles, setPuzzles] = useState<PuzzleListItem[]>(initialPuzzles);
   const [clearedIds, setClearedIds] = useState<Set<string>>(() => new Set());
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => new Set());
   const [isLoading, setIsLoading] = useState(!initialLoaded);
   const [loadError, setLoadError] = useState<string | null>(null);
   const puzzlesCountRef = useRef(initialPuzzles.length);
@@ -89,21 +93,27 @@ export function HomeClient({
 
   useEffect(() => {
     const ids = puzzles.map((p) => p.id);
-    const syncCleared = () => {
+    const syncLocalStates = () => {
       setClearedIds(getClearedPuzzleIds(ids));
+      setFavoriteIds(loadFavoritePuzzleIds());
     };
-    syncCleared();
-    window.addEventListener('focus', syncCleared);
-    window.addEventListener('storage', syncCleared);
+    syncLocalStates();
+    window.addEventListener('focus', syncLocalStates);
+    window.addEventListener('storage', syncLocalStates);
     return () => {
-      window.removeEventListener('focus', syncCleared);
-      window.removeEventListener('storage', syncCleared);
+      window.removeEventListener('focus', syncLocalStates);
+      window.removeEventListener('storage', syncLocalStates);
     };
   }, [puzzles]);
 
+  const handleToggleFavorite = useCallback((puzzleId: string) => {
+    toggleFavoritePuzzle(puzzleId);
+    setFavoriteIds(loadFavoritePuzzleIds());
+  }, []);
+
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeTab, searchQuery, sortOrder, onlyUncleared]);
+  }, [activeTab, searchQuery, sortOrder, onlyUncleared, onlyFavorites]);
 
   const loadPuzzlesFallback = useCallback(async (signal?: AbortSignal) => {
     setLoadError(null);
@@ -170,6 +180,7 @@ export function HomeClient({
     const filtered = puzzles.filter((puzzle) => {
       if (puzzle.type !== activeTab) return false;
       if (onlyUncleared && clearedIds.has(puzzle.id)) return false;
+      if (onlyFavorites && !favoriteIds.has(puzzle.id)) return false;
       if (!q) return true;
       return (
         puzzle.title.toLowerCase().includes(q) ||
@@ -189,7 +200,16 @@ export function HomeClient({
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [puzzles, activeTab, searchQuery, sortOrder, onlyUncleared, clearedIds]);
+  }, [
+    puzzles,
+    activeTab,
+    searchQuery,
+    sortOrder,
+    onlyUncleared,
+    onlyFavorites,
+    clearedIds,
+    favoriteIds,
+  ]);
 
   const visiblePuzzles = useMemo(
     () => filteredAndSortedPuzzles.slice(0, visibleCount),
@@ -243,12 +263,14 @@ export function HomeClient({
         searchQuery={searchQuery}
         sortOrder={sortOrder}
         onlyUncleared={onlyUncleared}
+        onlyFavorites={onlyFavorites}
         totalFilteredCount={filteredAndSortedPuzzles.length}
         visibleCount={visiblePuzzles.length}
         onSelectTab={setActiveTab}
         onChangeSearch={setSearchQuery}
         onChangeSort={setSortOrder}
         onToggleOnlyUncleared={() => setOnlyUncleared((prev) => !prev)}
+        onToggleOnlyFavorites={() => setOnlyFavorites((prev) => !prev)}
       />
 
       {/* パズルカード一覧 */}
@@ -278,21 +300,28 @@ export function HomeClient({
       ) : filteredAndSortedPuzzles.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
           <p className="text-base font-bold text-slate-700 dark:text-slate-200">
-            {onlyUncleared
-              ? '未クリアのパズルはありません'
-              : 'パズルが見つかりませんでした'}
+            {onlyFavorites && onlyUncleared
+              ? '未クリアのお気に入りパズルはありません'
+              : onlyFavorites
+                ? 'お気に入りのパズルはまだありません'
+                : onlyUncleared
+                  ? '未クリアのパズルはありません'
+                  : 'パズルが見つかりませんでした'}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {onlyUncleared
-              ? '条件に一致するパズルはすべてクリア済みです。'
-              : '検索条件を変えるか、新しく作ってみましょう。'}
+            {onlyFavorites
+              ? 'パズルの★ボタンを押すとお気に入りに登録できます。'
+              : onlyUncleared
+                ? '条件に一致するパズルはすべてクリア済みです。'
+                : '検索条件を変えるか、新しく作ってみましょう。'}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {(onlyUncleared || searchQuery.trim() !== '') && (
+            {(onlyUncleared || onlyFavorites || searchQuery.trim() !== '') && (
               <button
                 type="button"
                 onClick={() => {
                   setOnlyUncleared(false);
+                  setOnlyFavorites(false);
                   setSearchQuery('');
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -317,6 +346,8 @@ export function HomeClient({
                 <PuzzleCard
                   puzzle={puzzle}
                   isCleared={clearedIds.has(puzzle.id)}
+                  isFavorite={favoriteIds.has(puzzle.id)}
+                  onToggleFavorite={handleToggleFavorite}
                 />
 
                 {/* インフィード広告プレースホルダー（2件目の直後、または一覧末尾に1枠以上表示） */}

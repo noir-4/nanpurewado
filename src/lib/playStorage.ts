@@ -47,6 +47,7 @@ const CLEARED_KEY_PREFIX = 'nanpurewado_cleared_';
 const REPORTED_KEY_PREFIX = 'nanpurewado_reported_';
 const PUZZLE_LIST_CACHE_KEY = 'nanpurewado_puzzle_list_cache_v1';
 const CREATE_DRAFT_KEY = 'nanpurewado_create_draft_v1';
+const FAVORITES_KEY = 'nanpurewado_favorites_v1';
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined';
@@ -200,4 +201,36 @@ export function clearCreateDraft(): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function loadFavoritePuzzleIds(): Set<string> {
+  const parsed = readJsonStorage<unknown>(FAVORITES_KEY);
+  if (!Array.isArray(parsed)) return new Set();
+  const ids = new Set<string>();
+  for (const item of parsed) {
+    if (typeof item === 'string' && item.length > 0) {
+      ids.add(item);
+    }
+  }
+  return ids;
+}
+
+export function isPuzzleFavorited(puzzleId: string): boolean {
+  if (!puzzleId) return false;
+  return loadFavoritePuzzleIds().has(puzzleId);
+}
+
+export function toggleFavoritePuzzle(puzzleId: string): boolean {
+  if (!puzzleId || !isBrowser()) return false;
+  const current = loadFavoritePuzzleIds();
+  let nextFavorited: boolean;
+  if (current.has(puzzleId)) {
+    current.delete(puzzleId);
+    nextFavorited = false;
+  } else {
+    current.add(puzzleId);
+    nextFavorited = true;
+  }
+  writeJsonStorage(FAVORITES_KEY, Array.from(current));
+  return nextFavorited;
 }

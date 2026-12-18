@@ -10,6 +10,7 @@ import {
   Grid3X3,
   Hash,
   Play,
+  Star,
   Trophy,
   User,
 } from 'lucide-react';
@@ -17,9 +18,16 @@ import {
 export interface PuzzleCardProps {
   puzzle: PuzzleListItem;
   isCleared: boolean;
+  isFavorite: boolean;
+  onToggleFavorite: (puzzleId: string) => void;
 }
 
-export function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
+export function PuzzleCard({
+  puzzle,
+  isCleared,
+  isFavorite,
+  onToggleFavorite,
+}: PuzzleCardProps) {
   return (
     <article
       className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition dark:bg-slate-900 ${
@@ -48,9 +56,27 @@ export function PuzzleCard({ puzzle, isCleared }: PuzzleCardProps) {
               </span>
             )}
           </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            {puzzle.shortSpec}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {puzzle.shortSpec}
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(puzzle.id)}
+              aria-pressed={isFavorite}
+              aria-label={
+                isFavorite ? 'お気に入りから外す' : 'お気に入りに追加'
+              }
+              title={isFavorite ? 'お気に入り解除' : 'お気に入りに追加'}
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition ${
+                isFavorite
+                  ? 'border-amber-200 bg-amber-50 text-amber-500 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-400 dark:hover:bg-amber-950'
+                  : 'border-transparent text-slate-400 hover:bg-slate-100 hover:text-amber-500 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-amber-400'
+              }`}
+            >
+              <Star className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
+            </button>
+          </div>
         </div>
 
         <h2 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">

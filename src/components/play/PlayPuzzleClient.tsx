@@ -16,9 +16,11 @@ import {
   getFirebaseFriendlyError,
 } from '@/lib/formatters';
 import {
+  isPuzzleFavorited,
   loadPlayProgress,
   playTrackingFlags,
   savePlayProgress,
+  toggleFavoritePuzzle,
 } from '@/lib/playStorage';
 import { useSudokuPlay } from '@/hooks/useSudokuPlay';
 import { useCrosswordPlay } from '@/hooks/useCrosswordPlay';
@@ -35,6 +37,7 @@ import {
   Clock,
   Copy,
   Check,
+  Star,
 } from 'lucide-react';
 
 const SudokuPlayPanel = dynamic(() =>
@@ -103,16 +106,20 @@ function PlayMessageCard({ title, description, tone }: PlayMessageCardProps) {
 }
 
 interface PlayActionBarProps {
+  isFavorite: boolean;
   copiedUrl: boolean;
   hasReported: boolean;
+  onToggleFavorite: () => void;
   onCopyUrl: () => void;
   onReset: () => void;
   onReport: () => void;
 }
 
 function PlayActionBar({
+  isFavorite,
   copiedUrl,
   hasReported,
+  onToggleFavorite,
   onCopyUrl,
   onReset,
   onReport,
@@ -128,6 +135,23 @@ function PlayActionBar({
       </Link>
 
       <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={isFavorite}
+          onClick={onToggleFavorite}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+            isFavorite
+              ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-950'
+              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Star
+            className={`h-3.5 w-3.5 ${
+              isFavorite ? 'fill-current text-amber-500 dark:text-amber-400' : ''
+            }`}
+          />
+          <span>{isFavorite ? 'お気に入り済み' : 'お気に入り'}</span>
+        </button>
         <button
           type="button"
           onClick={onCopyUrl}
@@ -272,6 +296,21 @@ export function PlayPuzzleClient({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const elapsedSecondsRef = useRef(0);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    if (!puzzleId) return;
+    const syncFavorite = () => {
+      setIsFavorite(isPuzzleFavorited(puzzleId));
+    };
+    syncFavorite();
+    window.addEventListener('focus', syncFavorite);
+    window.addEventListener('storage', syncFavorite);
+    return () => {
+      window.removeEventListener('focus', syncFavorite);
+      window.removeEventListener('storage', syncFavorite);
+    };
+  }, [puzzleId]);
 
   useEffect(() => {
     elapsedSecondsRef.current = elapsedSeconds;
@@ -521,6 +560,11 @@ export function PlayPuzzleClient({
     }
   }
 
+  function handleToggleFavorite() {
+    if (!puzzleId) return;
+    setIsFavorite(toggleFavoritePuzzle(puzzleId));
+  }
+
   async function handleCopyShareUrl() {
     if (typeof window === 'undefined') return;
     try {
@@ -576,8 +620,10 @@ export function PlayPuzzleClient({
   return (
     <div className="space-y-5">
       <PlayActionBar
+        isFavorite={isFavorite}
         copiedUrl={copiedUrl}
         hasReported={hasReported}
+        onToggleFavorite={handleToggleFavorite}
         onCopyUrl={handleCopyShareUrl}
         onReset={handleResetPuzzle}
         onReport={handleReportPuzzle}
