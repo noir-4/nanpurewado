@@ -61,6 +61,34 @@ service cloud.firestore {
       allow create: if isValidMoveToReported(puzzleId);
     }
 
+    match /contacts/{contactId} {
+      // 管理者のみ Firebase コンソールから閲覧・管理する
+      allow read, update, delete: if false;
+
+      // 新規作成：匿名認証済み・形式検証OK・1日5件（JST）上限内のトランザクションのみ許可
+      allow create: if request.auth != null
+                    && isValidNewContact(contactId)
+                    && isValidDailyContactQuotaIncrement(contactId);
+    }
+
+    match /user_contact_quotas/{uid} {
+      // 自分の日次お問い合わせカウンターのみ閲覧可能
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // 初回送信時のみ作成許可（count = 1、サーバー時刻一致）
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && isValidContactQuotaCreate();
+
+      // 2回目以降の送信時のみ更新許可（同日JSTは上限5まで+1、日付が変われば1にリセット）
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && isValidContactQuotaUpdate();
+
+      // カウンター削除によるリセットは禁止
+      allow delete: if false;
+    }
+
     function isValidNewPuzzle(puzzleId, expectedType) {
       let d = request.resource.data;
       return d.keys().hasOnly([
@@ -202,6 +230,74 @@ service cloud.firestore {
                (!exists(quotaPath) && after.count == 1)
             || (exists(quotaPath)
                  && isValidQuotaTransition(get(quotaPath).data, after))
+             );
+    }
+
+    function isValidNewContact(contactId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+               'id', 'uid', 'email', 'message', 'createdAt', 'submittedAt'
+             ])
+          && d.id == contactId
+          && d.uid == request.auth.uid
+          && d.email is string && d.email.size() <= 120
+          && d.message is string && d.message.size() >= 10 && d.message.size() <= 2000
+          && d.createdAt is string
+          && d.submittedAt == request.time;
+    }
+
+    function isValidContactQuotaPayload(d) {
+      return d.keys().hasOnly(['count', 'lastSubmittedAt', 'lastContactId'])
+          && d.count is int
+          && d.count >= 1
+          && d.count <= 5
+          && d.lastSubmittedAt == request.time
+          && d.lastContactId is string
+          && d.lastContactId.size() > 0
+          && d.lastContactId.size() <= 100;
+    }
+
+    function isValidContactQuotaTransition(prev, after) {
+      return prev.lastSubmittedAt is timestamp
+          && (
+               (isSameJstDay(prev.lastSubmittedAt, request.time)
+                 && prev.count is int
+                 && prev.count >= 1
+                 && prev.count < 5
+                 && after.count == prev.count + 1)
+            || (!isSameJstDay(prev.lastSubmittedAt, request.time)
+                 && after.count == 1)
+             );
+    }
+
+    function isValidContactQuotaCreate() {
+      let d = request.resource.data;
+      return isValidContactQuotaPayload(d)
+          && d.count == 1;
+    }
+
+    function isValidContactQuotaUpdate() {
+      return isValidContactQuotaPayload(request.resource.data)
+          && isValidContactQuotaTransition(resource.data, request.resource.data);
+    }
+
+    function isValidDailyContactQuotaIncrement(contactId) {
+      let quotaPath = /databases/$(database)/documents/user_contact_quotas/$(request.auth.uid);
+      return existsAfter(quotaPath)
+          && isValidDailyContactQuotaAfter(
+               quotaPath,
+               getAfter(quotaPath).data,
+               contactId
+             );
+    }
+
+    function isValidDailyContactQuotaAfter(quotaPath, after, contactId) {
+      return after.lastSubmittedAt == request.time
+          && after.lastContactId == contactId
+          && (
+               (!exists(quotaPath) && after.count == 1)
+            || (exists(quotaPath)
+                 && isValidContactQuotaTransition(get(quotaPath).data, after))
              );
     }
   }

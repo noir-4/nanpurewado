@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Shield, FileText, Lock } from 'lucide-react';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -40,7 +41,7 @@ export default function TermsPage() {
           利用規約・プライバシーポリシー
         </h1>
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          最終改定日：2026年12月11日
+          最終改定日：2026年12月31日
         </p>
 
         <hr className="my-6 border-slate-100 dark:border-slate-800" />
@@ -113,25 +114,80 @@ export default function TermsPage() {
                 1. ローカルストレージ・匿名認証の利用について
               </h3>
               <p className="mt-1">
-                当サイトでは、プレイ途中の進捗データ・お気に入り・作成中の下書き・ダークモード設定の保存、プレイ人数やクリア人数の重複カウント防止、および通報状態の管理のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。また、パズル投稿時の連投防止（1日あたりの投稿上限管理）のために Firebase の匿名認証（ランダムな匿名ID）を使用していますが、いずれも個人を特定する情報を含みません。
+                当サイトでは、プレイ途中の進捗データ・お気に入り・作成中の下書き・ダークモード設定の保存、プレイ人数やクリア人数の重複カウント防止、および通報状態の管理のためにブラウザのWeb Storage（localStorage・sessionStorage）を使用しています。また、パズル投稿時およびお問い合わせ送信時の連投防止（1日あたりの送信上限管理）のために Firebase の匿名認証（ランダムな匿名ID）を使用していますが、いずれも個人を特定する情報を含みません。
               </p>
             </div>
 
             <div>
               <h3 className="font-bold text-slate-900 dark:text-slate-100">
-                2. 広告配信について
+                2. 広告配信について（Google AdSense）
               </h3>
               <p className="mt-1">
-                当サイトでは、第三者配信の広告サービス（Google AdSense等）を利用する場合があります。広告配信事業者は、ユーザーの興味に応じた商品やサービスの広告を表示するため、Cookie（クッキー）を使用することがあります。Cookieを無効にする設定およびGoogleアドセンスに関する詳細は、Googleの「ポリシーと規約」ページをご確認ください。
+                当サイトでは、第三者配信の広告サービス（Google AdSense）を利用する場合があります。Google などの第三者配信事業者は、ユーザーが当サイトや他のウェブサイトに過去にアクセスした際の情報に基づいて適切な広告を表示するため、Cookie（クッキー）を使用することがあります。
+              </p>
+              <p className="mt-2">
+                ユーザーは
+                <a
+                  href="https://adssettings.google.com/authenticated"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mx-0.5 font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                >
+                  Google 広告設定
+                </a>
+                からパーソナライズ広告を無効にできます。また、
+                <a
+                  href="https://www.aboutads.info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mx-0.5 font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                >
+                  www.aboutads.info
+                </a>
+                にアクセスすれば、パーソナライズ広告に使われる第三者配信事業者の Cookie を無効にすることも可能です。Google による広告における Cookie の取り扱い詳細は、
+                <a
+                  href="https://policies.google.com/technologies/ads?hl=ja"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mx-0.5 font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                >
+                  Google の広告 – ポリシーと規約
+                </a>
+                をご確認ください。
               </p>
             </div>
 
             <div>
               <h3 className="font-bold text-slate-900 dark:text-slate-100">
-                3. アクセス解析およびデータベースについて
+                3. 投稿パズルデータの取り扱いについて
               </h3>
               <p className="mt-1">
                 投稿されたパズルデータ（タイトル、製作者名、盤面データ、プレイ人数、クリア人数、作成日時）は全体公開データとして保存・表示されます。本名や連絡先などの個人情報は絶対に入力しないでください。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-slate-100">
+                4. お問い合わせフォームで送信された情報について
+              </h3>
+              <p className="mt-1">
+                お問い合わせ・ご要望フォームからご入力いただいたメールアドレス・内容は、お問い合わせへの回答や不具合確認、パズル削除依頼への対応などサイト運営上の必要な連絡のみに利用し、法令に基づく場合を除き第三者へ提供することはありません。
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-slate-100">
+                5. プライバシーポリシーに関するお問い合わせ
+              </h3>
+              <p className="mt-1">
+                本ポリシーや当サイトにおける個人情報の取り扱いに関するお問い合わせは、
+                <Link
+                  href="/contact"
+                  className="mx-0.5 font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                >
+                  お問い合わせ・ご要望フォーム
+                </Link>
+                よりご連絡ください。
               </p>
             </div>
           </div>

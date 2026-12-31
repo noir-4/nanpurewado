@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
+import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
 import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
 import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
 
@@ -59,6 +60,7 @@ const SUDOKU_FAQS = [
 export default function SudokuGuidePage() {
   const breadcrumbs = [
     { name: 'ホーム', href: '/' },
+    { name: 'ガイド一覧', href: '/guide' },
     { name: 'ナンプレの遊び方・解き方のコツ', href: '/guide/sudoku' },
   ];
 
@@ -106,7 +108,7 @@ export default function SudokuGuidePage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-6">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={articleJsonLd} />
       <JsonLd data={howToJsonLd} />
@@ -250,6 +252,8 @@ export default function SudokuGuidePage() {
           </div>
         </section>
       </article>
+
+      <RelatedGuidesSection currentSlug="sudoku" />
     </div>
   );
 }

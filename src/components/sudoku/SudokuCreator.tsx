@@ -118,7 +118,7 @@ function MobileFreeInputControls({
             type="button"
             onClick={() => onFreeInput(num)}
             aria-label={`${num}を入力`}
-            className="flex touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-lg leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 sm:rounded-xl sm:py-3 sm:text-xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
+            className="flex touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-xl leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 sm:rounded-xl sm:py-3 sm:text-2xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
           >
             {num}
           </button>
@@ -223,7 +223,7 @@ function DesktopFreeInputPanel({
             key={n}
             type="button"
             onClick={() => onFreeInput(n)}
-            className="rounded-lg border border-slate-200 bg-slate-50 py-3 text-lg font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
+            className="rounded-lg border border-slate-200 bg-slate-50 py-3 text-2xl leading-none font-bold text-slate-900 transition hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-sky-950/60"
           >
             {n}
           </button>

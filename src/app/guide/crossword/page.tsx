@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
+import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
 import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
 import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
 
@@ -57,6 +58,7 @@ const CROSSWORD_FAQS = [
 export default function CrosswordGuidePage() {
   const breadcrumbs = [
     { name: 'ホーム', href: '/' },
+    { name: 'ガイド一覧', href: '/guide' },
     { name: 'クロスワードの作り方ガイド', href: '/guide/crossword' },
   ];
 
@@ -104,7 +106,7 @@ export default function CrosswordGuidePage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-6">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={articleJsonLd} />
       <JsonLd data={howToJsonLd} />
@@ -238,6 +240,8 @@ export default function CrosswordGuidePage() {
           </div>
         </section>
       </article>
+
+      <RelatedGuidesSection currentSlug="crossword" />
     </div>
   );
 }

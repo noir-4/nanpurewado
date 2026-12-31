@@ -66,7 +66,7 @@ export function Header() {
           </Link>
 
           <Link
-            href="/guide/sudoku"
+            href="/guide"
             className={`hidden shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium whitespace-nowrap transition md:inline-flex lg:px-3 lg:text-sm ${
               pathname?.startsWith('/guide')
                 ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100'

@@ -101,7 +101,7 @@ export function SudokuGrid({
                     >
                       {val !== 0 ? (
                         <span
-                          className={`text-lg leading-none sm:text-2xl ${textClass}`}
+                          className={`text-2xl leading-none sm:text-3xl ${textClass}`}
                         >
                           {val}
                         </span>
@@ -110,7 +110,7 @@ export function SudokuGrid({
                           {SUDOKU_DIGITS.map((n) => (
                             <span
                               key={n}
-                              className={`flex items-center justify-center text-[8px] leading-none sm:text-[10px] ${
+                              className={`flex items-center justify-center text-[9px] leading-none sm:text-[11px] ${
                                 cellNotes.includes(n)
                                   ? n === selectedVal
                                     ? 'font-bold text-sky-700 dark:text-sky-300'
@@ -123,7 +123,7 @@ export function SudokuGrid({
                           ))}
                         </div>
                       ) : ghostVal !== 0 ? (
-                        <span className="text-[11px] leading-none font-medium text-slate-400/80 sm:text-xs dark:text-slate-500">
+                        <span className="text-xs leading-none font-medium text-slate-400/80 sm:text-sm dark:text-slate-500">
                           {ghostVal}
                         </span>
                       ) : null}

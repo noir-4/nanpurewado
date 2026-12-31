@@ -20,7 +20,7 @@ import {
   PublishSuccessModal,
   type PublishedPuzzleInfo,
 } from '@/components/create/PublishSuccessModal';
-import { ArrowLeft, Grid3X3, Hash, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Grid3X3, Hash, Trash2 } from 'lucide-react';
 
 const CrosswordCreator = dynamic(
   () =>
@@ -514,6 +514,92 @@ export function CreatePuzzleClient() {
           onPublish={handlePublish}
         />
       )}
+      {/* 選択中のパズル種別に応じた作成ガイド */}
+      <section
+        aria-labelledby="create-guide-heading"
+        className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="create-guide-heading"
+            className="text-base font-bold text-slate-900 dark:text-slate-100"
+          >
+            {puzzleType === 'sudoku'
+              ? 'ナンプレ（数独）作成のポイント'
+              : 'クロスワード作成のポイント'}
+          </h2>
+          <Link
+            href="/guide"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>ガイド一覧</span>
+          </Link>
+        </div>
+
+        {puzzleType === 'sudoku' ? (
+          <div className="mt-3">
+            <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
+              <li>
+                盤面に1〜9を配置すると、答えが1通りだけか（唯一解）を自動で判定します。
+              </li>
+              <li>
+                初期ヒント数は30〜38マス前後が、初心者〜中級者にとって解きやすくおすすめです。
+              </li>
+              <li>
+                作成途中の内容はブラウザに下書き自動保存されるため、途中から再開できます。
+              </li>
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <Link
+                href="/guide/sudoku-unique-solution"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                <span>唯一解ナンプレの作り方を詳しく見る</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/guide/sudoku-techniques"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                <span>中級・上級テクニック解説</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
+              <li>
+                3×3〜15×15までサイズ自由。白マスと黒マスを配置するだけでカギ番号が自動採番されます。
+              </li>
+              <li>
+                ひらがな入力はカタカナへ、小文字（ッ・ャ・ュ・ョ等）は通常文字へ自動正規化されます。
+              </li>
+              <li>
+                別の答えが出ない具体的なヒント文（カギ）を書くと、解く人が気持ちよくクリアできます。
+              </li>
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <Link
+                href="/guide/crossword-grid-design"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              >
+                <span>黒マス配置と盤面設計のコツ</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/guide/crossword-clues"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
+              >
+                <span>面白いカギ（ヒント文）の書き方</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* 公開完了モーダル */}
       {publishedPuzzle && (
         <PublishSuccessModal

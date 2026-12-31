@@ -182,8 +182,8 @@ function SudokuDigitPad({
             <span
               className={
                 isRow
-                  ? 'text-lg leading-none font-bold sm:text-xl'
-                  : 'text-xl font-bold'
+                  ? 'text-xl leading-none font-bold sm:text-2xl'
+                  : 'text-2xl leading-none font-bold'
               }
             >
               {num}
@@ -192,7 +192,7 @@ function SudokuDigitPad({
               className={
                 isRow
                   ? 'mt-1 text-[9px] leading-none text-slate-400 sm:text-[10px]'
-                  : 'text-[10px] text-slate-400'
+                  : 'mt-1 text-[10px] text-slate-400'
               }
             >
               {isRow ? remaining : `残り ${remaining}`}
