@@ -243,10 +243,10 @@ export function HomeClient({
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-1">
             <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
-              ナンプレ＆クロスワード
+              無料ナンプレ（数独）＆クロスワード
             </h1>
             <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-              作った問題はURLでシェアできます。
+              登録不要でブラウザからすぐ遊べます。作った問題はURLでシェアできます。
             </p>
           </div>
           <div className="flex shrink-0">

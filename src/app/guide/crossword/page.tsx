@@ -11,8 +11,12 @@ import {
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
-import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
-import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildGuideArticleJsonLd,
+} from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'クロスワードの作り方ガイド・良問を作るコツ',
@@ -62,23 +66,14 @@ export default function CrosswordGuidePage() {
     { name: 'クロスワードの作り方ガイド', href: '/guide/crossword' },
   ];
 
-  const articleJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  const articleJsonLd = buildGuideArticleJsonLd({
     headline: 'クロスワードの作り方ガイド・良問を作るコツ',
     description:
       'クロスワードの自動採番ルール、小文字の扱い方、そして解きやすくて楽しいクロスワードを作る3つのステップを紹介。',
-    inLanguage: 'ja',
-    mainEntityOfPage: getAbsoluteUrl('/guide/crossword'),
-    author: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-    },
-  };
+    path: '/guide/crossword',
+    datePublished: '2026-12-11T00:00:00+09:00',
+    dateModified: '2026-12-31T00:00:00+09:00',
+  });
 
   const howToJsonLd = {
     '@context': 'https://schema.org',

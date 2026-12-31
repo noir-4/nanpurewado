@@ -145,7 +145,7 @@ export default async function PlayPuzzlePage({ params }: PlayPageProps) {
         { name: 'ホーム', href: '/' },
         {
           name: typeLabel,
-          href: puzzle.type === 'crossword' ? '/guide/crossword' : '/guide/sudoku',
+          href: puzzle.type === 'crossword' ? '/crossword' : '/sudoku',
         },
         { name: puzzle.title, href: `/play/${puzzle.id}` },
       ]
@@ -266,10 +266,22 @@ export default async function PlayPuzzlePage({ params }: PlayPageProps) {
               <span>他のパズルに挑戦</span>
             </h2>
             <Link
-              href="/"
+              href={
+                puzzle?.type === 'crossword'
+                  ? '/crossword'
+                  : puzzle?.type === 'sudoku'
+                    ? '/sudoku'
+                    : '/'
+              }
               className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
             >
-              <span>パズル一覧をすべて見る</span>
+              <span>
+                {puzzle?.type === 'crossword'
+                  ? 'クロスワード一覧を見る'
+                  : puzzle?.type === 'sudoku'
+                    ? 'ナンプレ一覧を見る'
+                    : 'パズル一覧をすべて見る'}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

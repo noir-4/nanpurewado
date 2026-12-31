@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { HomeClient } from '@/components/home/HomeClient';
 import { JsonLd } from '@/components/JsonLd';
-import { getFreshServerPuzzles } from '@/lib/puzzleServer';
+import { getServerPuzzles } from '@/lib/puzzleServer';
 import {
   buildFaqJsonLd,
   buildPuzzleListJsonLd,
@@ -13,7 +13,7 @@ import { SITE_DEFAULT_TITLE, SITE_DESCRIPTION } from '@/lib/site';
 import { PuzzleListItem } from '@/types/puzzle';
 import { BookOpen, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
@@ -47,6 +47,8 @@ const HOME_FAQS = [
 interface LatestPuzzleSectionProps {
   headingId: string;
   title: string;
+  listHref: string;
+  listLabel: string;
   guideHref: string;
   guideLabel: string;
   items: PuzzleListItem[];
@@ -55,6 +57,8 @@ interface LatestPuzzleSectionProps {
 function LatestPuzzleSection({
   headingId,
   title,
+  listHref,
+  listLabel,
   guideHref,
   guideLabel,
   items,
@@ -73,13 +77,21 @@ function LatestPuzzleSection({
         >
           {title}
         </h2>
-        <Link
-          href={guideHref}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
-        >
-          <span>{guideLabel}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={listHref}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
+          >
+            <span>{listLabel}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href={guideHref}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-sky-700 hover:underline dark:text-slate-400 dark:hover:text-sky-400"
+          >
+            <span>{guideLabel}</span>
+          </Link>
+        </div>
       </div>
       <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
@@ -101,7 +113,7 @@ function LatestPuzzleSection({
 }
 
 export default async function HomePage() {
-  const { puzzles, loaded } = await getFreshServerPuzzles();
+  const { puzzles, loaded } = await getServerPuzzles();
   const puzzleListItems = puzzles.map(toPuzzleListItem);
   const latestSudokus = puzzleListItems
     .filter((p) => p.type === 'sudoku')
@@ -120,16 +132,20 @@ export default async function HomePage() {
       <LatestPuzzleSection
         headingId="latest-sudokus-heading"
         title="新着ナンプレ"
+        listHref="/sudoku"
+        listLabel="ナンプレ一覧を見る"
         guideHref="/guide/sudoku"
-        guideLabel="ナンプレの遊び方"
+        guideLabel="遊び方"
         items={latestSudokus}
       />
 
       <LatestPuzzleSection
         headingId="latest-crosswords-heading"
         title="新着クロスワード"
+        listHref="/crossword"
+        listLabel="クロスワード一覧を見る"
         guideHref="/guide/crossword"
-        guideLabel="クロスワードの作り方"
+        guideLabel="作り方"
         items={latestCrosswords}
       />
 

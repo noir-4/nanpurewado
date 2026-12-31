@@ -3,6 +3,8 @@ import Link from 'next/link';
 import {
   BookOpen,
   FileText,
+  Grid3X3,
+  Hash,
   Info,
   Mail,
   ShieldCheck,
@@ -21,6 +23,26 @@ export function Footer() {
             <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               ナンプレ・クロスワードを作って遊べる無料パズルサイトです。
             </p>
+            <ul className="mt-3 space-y-2 text-xs">
+              <li>
+                <Link
+                  href="/sudoku"
+                  className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+                >
+                  <Grid3X3 className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                  <span>ナンプレ問題一覧</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/crossword"
+                  className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+                >
+                  <Hash className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                  <span>クロスワード問題一覧</span>
+                </Link>
+              </li>
+            </ul>
           </div>
 
           <div>

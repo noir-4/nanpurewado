@@ -11,8 +11,12 @@ import {
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
-import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
-import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildGuideArticleJsonLd,
+} from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'ナンプレ「唯一解」とは？良問を作るためのヒント数と配置のコツ',
@@ -65,17 +69,14 @@ export default function SudokuUniqueSolutionGuidePage() {
     },
   ];
 
-  const articleJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  const articleJsonLd = buildGuideArticleJsonLd({
     headline: 'ナンプレ「唯一解」とは？良問を作るためのヒント数と配置のコツ',
     description:
       'ナンプレにおける唯一解の重要性、ヒント数と難易度の目安、良問を設計する手順をわかりやすく解説。',
-    inLanguage: 'ja',
-    mainEntityOfPage: getAbsoluteUrl('/guide/sudoku-unique-solution'),
-    author: { '@type': 'Organization', name: SITE_NAME },
-    publisher: { '@type': 'Organization', name: SITE_NAME },
-  };
+    path: '/guide/sudoku-unique-solution',
+    datePublished: '2026-12-31T00:00:00+09:00',
+    dateModified: '2026-12-31T00:00:00+09:00',
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

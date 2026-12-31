@@ -12,8 +12,12 @@ import {
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
-import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
-import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildGuideArticleJsonLd,
+} from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'ナンプレ（数独）の遊び方・解き方のコツ',
@@ -64,23 +68,14 @@ export default function SudokuGuidePage() {
     { name: 'ナンプレの遊び方・解き方のコツ', href: '/guide/sudoku' },
   ];
 
-  const articleJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  const articleJsonLd = buildGuideArticleJsonLd({
     headline: 'ナンプレ（数独）の遊び方・解き方のコツ',
     description:
       'ナンプレ（数独）の基本ルール3つと、クロスチェック法や候補数字メモを使った解き方のコツを解説。',
-    inLanguage: 'ja',
-    mainEntityOfPage: getAbsoluteUrl('/guide/sudoku'),
-    author: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-    },
-  };
+    path: '/guide/sudoku',
+    datePublished: '2026-12-11T00:00:00+09:00',
+    dateModified: '2026-12-31T00:00:00+09:00',
+  });
 
   const howToJsonLd = {
     '@context': 'https://schema.org',

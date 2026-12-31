@@ -12,8 +12,12 @@ import {
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
-import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
-import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildGuideArticleJsonLd,
+} from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'クロスワードの黒マス配置ルールと盤面設計のコツ',
@@ -66,17 +70,14 @@ export default function CrosswordGridDesignGuidePage() {
     },
   ];
 
-  const articleJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  const articleJsonLd = buildGuideArticleJsonLd({
     headline: 'クロスワードの黒マス配置ルールと盤面設計のコツ',
     description:
       '黒マスの基本原則、サイズ別黒マス比率の目安、日本語特有の文字配置テクニックを解説。',
-    inLanguage: 'ja',
-    mainEntityOfPage: getAbsoluteUrl('/guide/crossword-grid-design'),
-    author: { '@type': 'Organization', name: SITE_NAME },
-    publisher: { '@type': 'Organization', name: SITE_NAME },
-  };
+    path: '/guide/crossword-grid-design',
+    datePublished: '2026-12-31T00:00:00+09:00',
+    dateModified: '2026-12-31T00:00:00+09:00',
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

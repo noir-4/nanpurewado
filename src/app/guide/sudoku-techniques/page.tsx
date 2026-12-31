@@ -12,8 +12,12 @@ import {
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { RelatedGuidesSection } from '@/components/guide/RelatedGuidesSection';
-import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo';
-import { getAbsoluteUrl, SITE_NAME } from '@/lib/site';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildGuideArticleJsonLd,
+} from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'ナンプレ中級・上級テクニック解説（予約・ロックド・X-Wing）',
@@ -67,17 +71,14 @@ export default function SudokuTechniquesGuidePage() {
     },
   ];
 
-  const articleJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
+  const articleJsonLd = buildGuideArticleJsonLd({
     headline: 'ナンプレ中級・上級テクニック解説（予約・ロックド・X-Wing）',
     description:
       'ナンプレで詰まったときに突破口を開く中級・上級の論理テクニック4選を具体例と図解で解説。',
-    inLanguage: 'ja',
-    mainEntityOfPage: getAbsoluteUrl('/guide/sudoku-techniques'),
-    author: { '@type': 'Organization', name: SITE_NAME },
-    publisher: { '@type': 'Organization', name: SITE_NAME },
-  };
+    path: '/guide/sudoku-techniques',
+    datePublished: '2026-12-31T00:00:00+09:00',
+    dateModified: '2026-12-31T00:00:00+09:00',
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

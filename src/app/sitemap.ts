@@ -4,89 +4,130 @@ import { getServerPuzzles } from '@/lib/puzzleServer';
 
 export const revalidate = 3600;
 
+const STATIC_LAST_MODIFIED = new Date('2026-12-31T00:00:00.000Z');
+
+function getLatestDate(
+  dates: string[],
+  fallback: Date
+): Date {
+  let latest = 0;
+  for (const raw of dates) {
+    const t = new Date(raw).getTime();
+    if (!Number.isNaN(t) && t > latest) {
+      latest = t;
+    }
+  }
+  return latest > 0 ? new Date(latest) : fallback;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
+  const { puzzles } = await getServerPuzzles();
+
+  const latestAll = getLatestDate(
+    puzzles.map((p) => p.createdAt),
+    STATIC_LAST_MODIFIED
+  );
+  const latestSudoku = getLatestDate(
+    puzzles.filter((p) => p.type === 'sudoku').map((p) => p.createdAt),
+    STATIC_LAST_MODIFIED
+  );
+  const latestCrossword = getLatestDate(
+    puzzles.filter((p) => p.type === 'crossword').map((p) => p.createdAt),
+    STATIC_LAST_MODIFIED
+  );
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: getAbsoluteUrl('/'),
-      lastModified: now,
+      lastModified: latestAll,
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
+      url: getAbsoluteUrl('/sudoku'),
+      lastModified: latestSudoku,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: getAbsoluteUrl('/crossword'),
+      lastModified: latestCrossword,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
       url: getAbsoluteUrl('/create'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/sudoku'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/sudoku-techniques'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/sudoku-unique-solution'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/crossword'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/crossword-grid-design'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/guide/crossword-clues'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl('/about'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: getAbsoluteUrl('/contact'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'yearly',
       priority: 0.4,
     },
     {
       url: getAbsoluteUrl('/terms'),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
   ];
 
-  const { puzzles } = await getServerPuzzles();
-
   const puzzleRoutes: MetadataRoute.Sitemap = puzzles.map((puzzle) => {
     const parsedDate = new Date(puzzle.createdAt);
-    const lastModified = Number.isNaN(parsedDate.getTime()) ? now : parsedDate;
+    const lastModified = Number.isNaN(parsedDate.getTime())
+      ? STATIC_LAST_MODIFIED
+      : parsedDate;
     return {
       url: getAbsoluteUrl(`/play/${puzzle.id}`),
       lastModified,

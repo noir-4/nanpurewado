@@ -132,6 +132,74 @@ export function buildPuzzleGameJsonLd(puzzle: BasePuzzle) {
   };
 }
 
+export function buildCollectionPageJsonLd(params: {
+  name: string;
+  description: string;
+  path: string;
+  puzzles: BasePuzzle[];
+}) {
+  const url = getAbsoluteUrl(params.path);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: params.name,
+    description: params.description,
+    url,
+    inLanguage: 'ja',
+    isPartOf: {
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      name: params.name,
+      numberOfItems: params.puzzles.length,
+      itemListElement: params.puzzles.slice(0, 50).map((puzzle, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: getAbsoluteUrl(`/play/${puzzle.id}`),
+        name: puzzle.title,
+      })),
+    },
+  };
+}
+
+export function buildGuideArticleJsonLd(params: {
+  headline: string;
+  description: string;
+  path: string;
+  datePublished?: string;
+  dateModified?: string;
+}) {
+  const url = getAbsoluteUrl(params.path);
+  const imageUrl = getAbsoluteUrl('/opengraph-image');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: params.headline,
+    description: params.description,
+    inLanguage: 'ja',
+    image: [imageUrl],
+    datePublished: params.datePublished ?? '2026-12-11T00:00:00+09:00',
+    dateModified: params.dateModified ?? '2026-12-31T00:00:00+09:00',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': url,
+    },
+    author: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+  };
+}
+
 export function buildFaqJsonLd(
   faqs: Array<{ question: string; answer: string }>
 ) {
