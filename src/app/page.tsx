@@ -83,7 +83,6 @@ function LatestPuzzleSection({
             className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
           >
             <span>{listLabel}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             href={guideHref}
@@ -133,7 +132,7 @@ export default async function HomePage() {
         headingId="latest-sudokus-heading"
         title="新着ナンプレ"
         listHref="/sudoku"
-        listLabel="ナンプレ一覧を見る"
+        listLabel="ナンプレ一覧"
         guideHref="/guide/sudoku"
         guideLabel="遊び方"
         items={latestSudokus}
@@ -143,7 +142,7 @@ export default async function HomePage() {
         headingId="latest-crosswords-heading"
         title="新着クロスワード"
         listHref="/crossword"
-        listLabel="クロスワード一覧を見る"
+        listLabel="クロスワード一覧"
         guideHref="/guide/crossword"
         guideLabel="作り方"
         items={latestCrosswords}
