@@ -272,7 +272,7 @@ export function SudokuPlayPanel({
       </div>
 
       {/* 操作パネル（PC用アイコンツールバー & 数字パッド） */}
-      <div className="hidden flex-col justify-center rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 lg:flex dark:border-slate-800 dark:bg-slate-900">
+      <div className="hidden flex-col rounded-xl border border-slate-200 bg-white px-6 py-[15px] lg:col-span-5 lg:flex lg:self-start dark:border-slate-800 dark:bg-slate-900">
         <div className="space-y-4">
           <SudokuToolBar
             isNoteMode={isNoteMode}
