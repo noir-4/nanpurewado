@@ -29,6 +29,7 @@ interface SudokuToolBarProps {
   canHint: boolean;
   hintsRemaining: number;
   hintLimit: number;
+  buttonHeightClass?: string;
   onToggleNoteMode: (noteMode: boolean) => void;
   onErase: () => void;
   onUndo: () => void;
@@ -41,6 +42,7 @@ function SudokuToolBar({
   canHint,
   hintsRemaining,
   hintLimit,
+  buttonHeightClass = 'h-11',
   onToggleNoteMode,
   onErase,
   onUndo,
@@ -58,7 +60,7 @@ function SudokuToolBar({
         aria-label="文字入力（本番数字入力）"
         aria-pressed={!isNoteMode}
         title="本番数字入力"
-        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
+        className={`flex ${buttonHeightClass} touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
           !isNoteMode
             ? 'border-sky-600 bg-sky-600 text-white'
             : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
@@ -73,7 +75,7 @@ function SudokuToolBar({
         aria-label="メモ入力（候補メモ）"
         aria-pressed={isNoteMode}
         title="候補メモ入力"
-        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
+        className={`flex ${buttonHeightClass} touch-manipulation items-center justify-center rounded-lg border transition active:scale-95 ${
           isNoteMode
             ? 'border-amber-500 bg-amber-500 text-white'
             : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
@@ -87,7 +89,7 @@ function SudokuToolBar({
         onClick={onErase}
         aria-label="消しゴム（選択マスの数字・メモを消去）"
         title="選択マスの数字・メモを消去"
-        className="flex h-11 touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+        className={`flex ${buttonHeightClass} touch-manipulation items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100`}
       >
         <Eraser className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -98,7 +100,7 @@ function SudokuToolBar({
         onClick={onUndo}
         aria-label="1手戻す"
         title="1手戻す（Ctrl+Z）"
-        className={`flex h-11 touch-manipulation items-center justify-center rounded-lg border transition ${
+        className={`flex ${buttonHeightClass} touch-manipulation items-center justify-center rounded-lg border transition ${
           canUndo
             ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100'
             : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
@@ -121,7 +123,7 @@ function SudokuToolBar({
             ? `ヒント：1マスだけ答えを開く（残り${hintsRemaining}/${hintLimit}回）`
             : `ヒントは1問につき${hintLimit}回までです`
         }
-        className={`flex h-11 touch-manipulation items-center justify-center gap-0.5 rounded-lg border transition sm:gap-1 ${
+        className={`flex ${buttonHeightClass} touch-manipulation items-center justify-center gap-0.5 rounded-lg border transition sm:gap-1 ${
           canHint
             ? 'border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 hover:text-amber-700 active:scale-95 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-400 dark:hover:bg-amber-950'
             : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
@@ -156,7 +158,9 @@ function SudokuDigitPad({
       role="group"
       aria-label="数字入力パッド"
       className={
-        isRow ? 'grid grid-cols-9 gap-1 sm:gap-1.5' : 'grid grid-cols-3 gap-2.5'
+        isRow
+          ? 'grid grid-cols-9 gap-1 sm:gap-1.5'
+          : 'grid flex-1 grid-cols-3 grid-rows-3 gap-3'
       }
     >
       {SUDOKU_DIGITS.map((num) => {
@@ -176,14 +180,14 @@ function SudokuDigitPad({
             onClick={() => onInputNumber(num)}
             aria-label={`${num}を入力（残り${remaining}個）`}
             className={`flex touch-manipulation flex-col items-center justify-center rounded-lg border transition active:scale-95 ${
-              isRow ? 'py-2 sm:rounded-xl sm:py-2.5' : 'py-3'
+              isRow ? 'py-2 sm:rounded-xl sm:py-2.5' : 'h-full rounded-xl py-3'
             } ${colorClass}`}
           >
             <span
               className={
                 isRow
                   ? 'text-xl leading-none font-bold sm:text-2xl'
-                  : 'text-2xl leading-none font-bold'
+                  : 'text-3xl leading-none font-bold'
               }
             >
               {num}
@@ -192,7 +196,7 @@ function SudokuDigitPad({
               className={
                 isRow
                   ? 'mt-1 text-[9px] leading-none text-slate-400 sm:text-[10px]'
-                  : 'mt-1 text-[10px] text-slate-400'
+                  : 'mt-1.5 text-xs text-slate-400'
               }
             >
               {isRow ? remaining : `残り ${remaining}`}
@@ -272,14 +276,15 @@ export function SudokuPlayPanel({
       </div>
 
       {/* 操作パネル（PC用アイコンツールバー & 数字パッド） */}
-      <div className="hidden flex-col rounded-xl border border-slate-200 bg-white px-6 py-[15px] lg:col-span-5 lg:flex lg:self-start dark:border-slate-800 dark:bg-slate-900">
-        <div className="space-y-4">
+      <div className="hidden flex-col rounded-xl border border-slate-200 bg-white px-6 py-[15px] lg:col-span-5 lg:flex dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-1 flex-col gap-3">
           <SudokuToolBar
             isNoteMode={isNoteMode}
             canUndo={canUndo}
             canHint={canHint}
             hintsRemaining={hintsRemaining}
             hintLimit={hintLimit}
+            buttonHeightClass="h-14"
             onToggleNoteMode={onToggleNoteMode}
             onErase={() => onInputNumber(0)}
             onUndo={onUndo}
